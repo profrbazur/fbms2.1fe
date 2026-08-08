@@ -1,0 +1,334 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import ReportsPage from './ReportsPage.jsx';
+
+vi.mock('../../../hooks/useAuth.js', () => ({ useAuth: vi.fn() }));
+vi.mock('../api/reportsApi.js', () => ({ fetchFeedbackSummaryReport: vi.fn() }));
+vi.mock('../api/departmentsApi.js', () => ({ fetchDepartments: vi.fn() }));
+vi.mock('../api/locationsApi.js', () => ({ fetchLocations: vi.fn() }));
+vi.mock('../api/surveysApi.js', () => ({ fetchSurveysList: vi.fn() }));
+
+import { useAuth } from '../../../hooks/useAuth.js';
+import { fetchFeedbackSummaryReport } from '../api/reportsApi.js';
+import { fetchDepartments } from '../api/departmentsApi.js';
+import { fetchLocations } from '../api/locationsApi.js';
+import { fetchSurveysList } from '../api/surveysApi.js';
+
+const REPORT = {
+  filters: { dateFrom: null, dateTo: null, departmentId: null, locationId: null, surveyId: null },
+  summary: {
+    totalFeedback: 10,
+    averageRating: 3.7,
+    feedbackToday: 0,
+    feedbackThisWeek: 2,
+    feedbackThisMonth: 4,
+    activeSurveysCount: 2,
+    activeTabletsCount: 4,
+    departmentsRepresented: 2,
+  },
+  feedbackTrend: [
+    { date: '2026-08-01', count: 0 },
+    { date: '2026-08-02', count: 2 },
+  ],
+  ratingDistribution: [
+    { rating: 1, count: 1, percentage: 10 },
+    { rating: 2, count: 1, percentage: 10 },
+    { rating: 3, count: 2, percentage: 20 },
+    { rating: 4, count: 2, percentage: 20 },
+    { rating: 5, count: 4, percentage: 40 },
+  ],
+  feedbackByDepartment: [
+    { departmentId: 'd1', departmentName: 'Registrar', count: 8, averageRating: 3.625 },
+    { departmentId: 'd2', departmentName: 'Library', count: 2, averageRating: 4 },
+  ],
+  feedbackBySurvey: [
+    { surveyId: 'sv1', surveyTitle: 'General Service Feedback', count: 6, averageRating: 3.33 },
+    { surveyId: 'sv2', surveyTitle: 'Registrar Office Feedback', count: 4, averageRating: 4.25 },
+  ],
+  feedbackByLocation: [
+    { locationId: 'l1', locationName: 'Registrar Main Counter', departmentId: 'd1', departmentName: 'Registrar', count: 5, averageRating: 3.6 },
+  ],
+  surveyPerformance: [
+    { surveyId: 'sv1', title: 'General Service Feedback', assignmentType: 'Global', isPublished: true, feedbackCount: 6, averageRating: 3.33 },
+    { surveyId: 'sv3', title: 'Library Services Feedback', assignmentType: 'Department', isPublished: false, feedbackCount: 0, averageRating: null },
+  ],
+  tabletContribution: [
+    {
+      tabletId: 't1',
+      deviceName: 'Registrar Main Counter Kiosk',
+      departmentId: 'd1',
+      departmentName: 'Registrar',
+      locationId: 'l1',
+      locationName: 'Registrar Main Counter',
+      feedbackCount: 5,
+      lastFeedbackAt: '2026-08-03T10:10:00.000Z',
+    },
+  ],
+};
+
+function mockAsRole(role) {
+  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+}
+
+function mockReferenceData() {
+  fetchDepartments.mockResolvedValue({ data: { data: { departments: [{ _id: 'd1', name: 'Registrar' }, { _id: 'd2', name: 'Library' }] } } });
+  fetchLocations.mockResolvedValue({ data: { data: { locations: [{ _id: 'l1', name: 'Registrar Main Counter' }] } } });
+  fetchSurveysList.mockResolvedValue({ data: { data: { surveys: [{ _id: 'sv1', title: 'General Service Feedback' }] } } });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockReferenceData();
+});
+
+describe('ReportsPage', () => {
+  it('renders the summary cards with values from the API', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+
+    expect(await screen.findByText('Total Feedback')).toBeInTheDocument();
+    expect(screen.getByText('Average Rating')).toBeInTheDocument();
+    expect(screen.getByText('Feedback Today')).toBeInTheDocument();
+    expect(screen.getByText('Feedback This Week')).toBeInTheDocument();
+    expect(screen.getByText('Feedback This Month')).toBeInTheDocument();
+    expect(screen.getByText('Active Surveys')).toBeInTheDocument();
+    expect(screen.getByText('Active Tablets')).toBeInTheDocument();
+    expect(screen.getByText('Departments Represented')).toBeInTheDocument();
+
+    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(screen.getByText('3.7')).toBeInTheDocument();
+  });
+
+  it('shows a loading state before data resolves', async () => {
+    mockAsRole('super_admin');
+    let resolvePromise;
+    fetchFeedbackSummaryReport.mockReturnValue(new Promise((resolve) => { resolvePromise = resolve; }));
+
+    render(<ReportsPage />);
+    expect(screen.queryByText('Total Feedback')).not.toBeInTheDocument();
+
+    resolvePromise({ data: { data: REPORT } });
+    expect(await screen.findByText('Total Feedback')).toBeInTheDocument();
+  });
+
+  it('renders an error state with a retry action when the request fails', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockRejectedValue(new Error('Network error'));
+
+    render(<ReportsPage />);
+
+    expect(await screen.findByText(/unable to load the report/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it('shows an empty state when no feedback matches the current filters', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({
+      data: { data: { ...REPORT, summary: { ...REPORT.summary, totalFeedback: 0 } } },
+    });
+
+    render(<ReportsPage />);
+
+    expect(await screen.findByText(/no feedback data yet/i)).toBeInTheDocument();
+  });
+
+  it('shows the Super Admin department filter for a Super Admin', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByLabelText(/^department$/i)).toBeInTheDocument();
+  });
+
+  it('does not show the department filter for a department-scoped role', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.queryByLabelText(/^department$/i)).not.toBeInTheDocument();
+  });
+
+  it('always shows location and survey filters for every role', async () => {
+    mockAsRole('personnel');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByLabelText(/^location$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^survey$/i)).toBeInTheDocument();
+  });
+
+  it('renders the Feedback Trend and Rating Distribution charts in the Overview tab by default', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByText('Feedback Trend')).toBeInTheDocument();
+    expect(screen.getByText('Rating Distribution')).toBeInTheDocument();
+  });
+
+  it('renders the breakdown tables when the Breakdown tab is selected', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Breakdown' }));
+
+    expect(await screen.findByText('Feedback by Department')).toBeInTheDocument();
+    expect(screen.getByText('Feedback by Survey')).toBeInTheDocument();
+    expect(screen.getByText('Feedback by Location')).toBeInTheDocument();
+    expect(screen.getAllByText('Registrar').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('General Service Feedback').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Registrar Main Counter').length).toBeGreaterThan(0);
+  });
+
+  it('hides the cross-department Feedback by Department table for a scoped role', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Breakdown' }));
+
+    expect(screen.queryByText('Feedback by Department')).not.toBeInTheDocument();
+    expect(await screen.findByText('Feedback by Survey')).toBeInTheDocument();
+  });
+
+  it('renders the Survey Performance table, including a draft zero-feedback survey', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Survey Performance' }));
+
+    expect(await screen.findByText('Library Services Feedback')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
+  });
+
+  it('renders the Tablet Contribution table', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Tablet Contribution' }));
+
+    expect(await screen.findByText('Registrar Main Counter Kiosk')).toBeInTheDocument();
+  });
+
+  it('re-fetches when a date filter changes', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.type(screen.getByLabelText(/start date/i), '2026-08-01');
+
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ dateFrom: '2026-08-01' })),
+    );
+  });
+
+  it('re-fetches when the location filter changes', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.selectOptions(screen.getByLabelText(/^location$/i), 'l1');
+
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ locationId: 'l1' })),
+    );
+  });
+
+  it('a scoped role\'s departmentId is never sent to the API even though the filter is hidden', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ departmentId: undefined }));
+  });
+
+  it('triggers a CSV download when Export is clicked', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const createObjectURL = vi.fn(() => 'blob:mock-url');
+    const revokeObjectURL = vi.fn();
+    globalThis.URL.createObjectURL = createObjectURL;
+    globalThis.URL.revokeObjectURL = revokeObjectURL;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('button', { name: /export csv/i }));
+
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalled();
+
+    clickSpy.mockRestore();
+  });
+
+  it('has no edit/write controls anywhere on the page (read-only)', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^delete/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^create/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^publish/i })).not.toBeInTheDocument();
+  });
+
+  it('clearing filters resets them and re-fetches with no filters applied', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.selectOptions(screen.getByLabelText(/^location$/i), 'l1');
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ locationId: 'l1' })),
+    );
+
+    await user.click(screen.getByRole('button', { name: /clear/i }));
+
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ locationId: undefined })),
+    );
+  });
+});

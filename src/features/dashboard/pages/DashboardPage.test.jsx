@@ -1,0 +1,188 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import DashboardPage from './DashboardPage.jsx';
+
+vi.mock('../../../hooks/useAuth.js', () => ({ useAuth: vi.fn() }));
+vi.mock('../api/dashboardApi.js', () => ({ fetchDashboardSummary: vi.fn() }));
+
+import { useAuth } from '../../../hooks/useAuth.js';
+import { fetchDashboardSummary } from '../api/dashboardApi.js';
+
+const SUMMARY = {
+  cards: {
+    departmentsCount: 2,
+    locationsCount: 4,
+    personnelCount: 8,
+    tabletsCount: 4,
+    onlineTabletsCount: 1,
+    offlineTabletsCount: 3,
+    activeSurveysCount: 2,
+    feedbackToday: 0,
+    totalFeedback: 10,
+    averageRating: 3.7,
+  },
+  charts: {
+    feedbackTrend: [
+      { date: '2026-08-01', count: 0 },
+      { date: '2026-08-02', count: 2 },
+    ],
+    feedbackByDepartment: [
+      { departmentId: 'd1', departmentName: 'Registrar', count: 8 },
+      { departmentId: 'd2', departmentName: 'Library', count: 2 },
+    ],
+    feedbackBySurvey: [
+      { surveyId: 'sv1', surveyTitle: 'General Service Feedback', count: 6 },
+      { surveyId: 'sv2', surveyTitle: 'Registrar Office Feedback', count: 4 },
+    ],
+    tabletStatusDistribution: { online: 1, offline: 3, inactive: 0 },
+    surveyStatusDistribution: { draft: 1, published: 2, archived: 0 },
+  },
+  recentFeedback: [
+    {
+      _id: 'f1',
+      referenceCode: 'FB-2026-000010',
+      surveyId: 'sv2',
+      departmentId: 'd1',
+      submittedAt: '2026-08-05T16:00:00.000Z',
+    },
+    {
+      _id: 'f2',
+      referenceCode: 'FB-2026-000009',
+      surveyId: 'sv2',
+      departmentId: 'd1',
+      submittedAt: '2026-08-03T10:10:00.000Z',
+    },
+  ],
+};
+
+function mockAsRole(role) {
+  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('DashboardPage', () => {
+  it('renders all ten summary cards with values from the API', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('Total Departments')).toBeInTheDocument();
+    expect(screen.getByText('Total Locations')).toBeInTheDocument();
+    expect(screen.getByText('Total Personnel')).toBeInTheDocument();
+    expect(screen.getByText('Total Tablets')).toBeInTheDocument();
+    expect(screen.getByText('Online Tablets')).toBeInTheDocument();
+    expect(screen.getByText('Offline Tablets')).toBeInTheDocument();
+    expect(screen.getByText('Active Surveys')).toBeInTheDocument();
+    expect(screen.getByText('Feedback Today')).toBeInTheDocument();
+    expect(screen.getByText('Total Feedback')).toBeInTheDocument();
+    expect(screen.getByText('Average Rating')).toBeInTheDocument();
+
+    expect(screen.getByText('10')).toBeInTheDocument(); // Total Feedback
+    expect(screen.getByText('3.7')).toBeInTheDocument(); // Average Rating
+  });
+
+  it('does not render a Pending Issues card (no backing data model field)', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.queryByText(/pending issues/i)).not.toBeInTheDocument();
+  });
+
+  it('shows "No data yet" for average rating when null', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({
+      data: { data: { ...SUMMARY, cards: { ...SUMMARY.cards, averageRating: null } } },
+    });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('No data yet')).toBeInTheDocument();
+  });
+
+  it('shows the Feedback by Department chart section for Super Admin', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('Feedback by Department')).toBeInTheDocument();
+  });
+
+  it('hides the Feedback by Department chart for a Department Head', async () => {
+    mockAsRole('department_head');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.queryByText('Feedback by Department')).not.toBeInTheDocument();
+  });
+
+  it('renders the recent feedback table with resolved survey/department names, most recent first', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('FB-2026-000010')).toBeInTheDocument();
+    expect(screen.getByText('FB-2026-000009')).toBeInTheDocument();
+    expect(screen.getAllByText('Registrar Office Feedback')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Registrar').length).toBeGreaterThan(0);
+  });
+
+  it('has no edit controls anywhere on the page (read-only)', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^delete/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view details/i })).not.toBeInTheDocument();
+  });
+
+  it('renders an error state with a retry action when the request fails', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockRejectedValue(new Error('Network error'));
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText(/unable to load the dashboard/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it('re-fetches with the selected trend range when changed', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    const user = userEvent.setup();
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    await user.selectOptions(screen.getByLabelText(/trend range/i), '30');
+
+    await waitFor(() =>
+      expect(fetchDashboardSummary).toHaveBeenLastCalledWith(expect.objectContaining({ days: 30 })),
+    );
+  });
+
+  it('shows an empty state for recent activity when there is no feedback yet', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({
+      data: { data: { ...SUMMARY, recentFeedback: [] } },
+    });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText(/recent feedback sessions will appear here/i)).toBeInTheDocument();
+  });
+});
