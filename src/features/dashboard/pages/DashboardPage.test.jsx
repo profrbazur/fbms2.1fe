@@ -35,6 +35,10 @@ const SUMMARY = {
       { surveyId: 'sv1', surveyTitle: 'General Service Feedback', count: 6 },
       { surveyId: 'sv2', surveyTitle: 'Registrar Office Feedback', count: 4 },
     ],
+    feedbackByMonth: [
+      { month: '2026-07', count: 6 },
+      { month: '2026-08', count: 4 },
+    ],
     tabletStatusDistribution: { online: 1, offline: 3, inactive: 0 },
     surveyStatusDistribution: { draft: 1, published: 2, archived: 0 },
   },
@@ -124,6 +128,53 @@ describe('DashboardPage', () => {
     await screen.findByText('Total Departments');
 
     expect(screen.queryByText('Feedback by Department')).not.toBeInTheDocument();
+  });
+
+  // V2.1.1 (Issue 4): Monthly Feedback Breakdown sits between Feedback by
+  // Department and Recent Activity, and — unlike Feedback by Department —
+  // is visible to every role (department-scoped roles get their own
+  // department's monthly volume, not a cross-department comparison).
+  it('shows Monthly Feedback Breakdown between Feedback by Department and Recent Activity, for Super Admin', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.getByText('Monthly Feedback Breakdown')).toBeInTheDocument();
+
+    const headings = screen.getAllByText(
+      /^(Feedback by Department|Monthly Feedback Breakdown|Recent Activity)$/,
+    );
+    expect(headings.map((el) => el.textContent)).toEqual([
+      'Feedback by Department',
+      'Monthly Feedback Breakdown',
+      'Recent Activity',
+    ]);
+  });
+
+  it('shows Monthly Feedback Breakdown for a Department Head too (department-scoped, not Super-Admin-only)', async () => {
+    mockAsRole('department_head');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.queryByText('Feedback by Department')).not.toBeInTheDocument();
+    expect(screen.getByText('Monthly Feedback Breakdown')).toBeInTheDocument();
+    expect(screen.getByText('Feedback volume by month for your department.')).toBeInTheDocument();
+  });
+
+  it('shows an empty state for Monthly Feedback Breakdown when there is no feedback yet', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({
+      data: { data: { ...SUMMARY, charts: { ...SUMMARY.charts, feedbackByMonth: [] } } },
+    });
+
+    render(<DashboardPage />);
+    await screen.findByText('Total Departments');
+
+    expect(screen.getByText('Monthly feedback volume will appear once sessions are submitted.')).toBeInTheDocument();
   });
 
   it('renders the recent feedback table with resolved survey/department names, most recent first', async () => {

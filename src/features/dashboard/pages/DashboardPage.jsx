@@ -11,6 +11,7 @@ import SummaryCards from '../components/SummaryCards.jsx';
 import FeedbackTrendChart from '../components/FeedbackTrendChart.jsx';
 import FeedbackByDepartmentChart from '../components/FeedbackByDepartmentChart.jsx';
 import FeedbackBySurveyChart from '../components/FeedbackBySurveyChart.jsx';
+import MonthlyFeedbackBreakdownChart from '../components/MonthlyFeedbackBreakdownChart.jsx';
 import StatusDonutChart from '../components/StatusDonutChart.jsx';
 import RecentFeedbackTable from '../components/RecentFeedbackTable.jsx';
 import { TREND_DAY_OPTIONS, TABLET_STATUS_CHART_COLORS, SURVEY_STATUS_CHART_COLORS } from '../constants/index.js';
@@ -157,6 +158,18 @@ function DashboardPage() {
               </Card>
             )}
           </div>
+
+          <Card className="mb-6 p-6">
+            <SectionHeader
+              title="Monthly Feedback Breakdown"
+              description={
+                isSuperAdmin
+                  ? 'System-wide feedback volume by month.'
+                  : 'Feedback volume by month for your department.'
+              }
+            />
+            {isLoading ? <ChartSkeleton /> : <MonthlyFeedbackBreakdownChart data={charts.feedbackByMonth} />}
+          </Card>
 
           <Card className="overflow-hidden">
             <div className="p-6 pb-0">

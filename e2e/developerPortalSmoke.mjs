@@ -6,7 +6,9 @@
  * real reload cycle actually removes a real "student test" mobile
  * submission while restoring the canonical 3,000 sessions — verified
  * against Dashboard/Reports/Feedback/Audit Logs, not just the
- * Developer Portal page's own success message.
+ * Developer Portal page's own success message. V2.1.1 (Issue 1) also
+ * verifies that navigating away from the Developer Portal to Dashboard
+ * leaves no stray Mermaid diagram/error node on document.body.
  *
  * Requires (start these yourself first, in separate terminals):
  *   backend:  npm run start   (or npm run dev)
@@ -150,6 +152,24 @@ try {
   await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
   const dashboardTotal = await readStatCardValue('Total Feedback');
   check('Dashboard total feedback restored to 3,010', dashboardTotal.includes('3010') || dashboardTotal.includes('3,010'), dashboardTotal);
+
+  // V2.1.1 (Issue 1) — Mermaid used to stage diagram rendering directly
+  // on document.body (mermaid.render() with no container argument) and
+  // only cleaned that scratch node up on the success path, so a real
+  // render failure permanently orphaned a div/iframe as a sibling of the
+  // app root, outside React's ownership — surviving this exact
+  // Developer Portal -> Dashboard route change. Assert no such stray
+  // top-level node exists anywhere in the DOM after navigating away.
+  const strayMermaidBodyChildren = await page.evaluate(() =>
+    Array.from(document.body.children)
+      .filter((el) => el.id && el.id.includes('mermaid-diagram-'))
+      .map((el) => el.id),
+  );
+  check(
+    'No Developer Portal/Mermaid/error residue leaked onto document.body after navigating to Dashboard',
+    strayMermaidBodyChildren.length === 0,
+    strayMermaidBodyChildren.join(', '),
+  );
 
   await page.goto(`${BASE}/reports`, { waitUntil: 'networkidle' });
   const reportsTotal = await readStatCardValue('Total Feedback');

@@ -177,6 +177,61 @@ describe('ReportsPage', () => {
     expect(screen.getByText('Rating Distribution')).toBeInTheDocument();
   });
 
+  // V2.1.1 (Issue 3 fix): the 7/30-day toggle used to live inside Feedback
+  // Trend's own card, implying only that chart used it. It's now one
+  // shared control above both charts, backed by the page's single
+  // `trendDays` state — these tests prove it's not duplicated per chart
+  // and that both charts refresh together against the same period.
+  it('shows one shared Analysis Period control for the Overview tab, not duplicated per chart', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByText('Analysis Period:')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '7 Days' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '30 Days' })).toHaveLength(1);
+  });
+
+  it('switching the shared Analysis Period to 30 Days re-fetches once, driving both Feedback Trend and Rating Distribution from the same call', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ trendDays: 7 }));
+    expect(fetchFeedbackSummaryReport).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: '30 Days' }));
+
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ trendDays: 30 })),
+    );
+    // Exactly one re-fetch for the period change — no per-chart duplicated
+    // fetch/state driving Feedback Trend and Rating Distribution separately.
+    expect(fetchFeedbackSummaryReport).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: '30 Days' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('hides the Analysis Period control once a custom date range is selected', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByText('Analysis Period:')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/start date/i), '2026-08-01');
+    await user.type(screen.getByLabelText(/end date/i), '2026-08-05');
+
+    await waitFor(() => expect(screen.queryByText('Analysis Period:')).not.toBeInTheDocument());
+  });
+
   it('renders the breakdown tables when the Breakdown tab is selected', async () => {
     mockAsRole('super_admin');
     fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });

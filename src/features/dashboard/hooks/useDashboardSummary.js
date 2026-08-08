@@ -18,6 +18,7 @@ const INITIAL_STATE = {
     feedbackTrend: [],
     feedbackByDepartment: [],
     feedbackBySurvey: [],
+    feedbackByMonth: [],
     tabletStatusDistribution: { online: 0, offline: 0, inactive: 0 },
     surveyStatusDistribution: { draft: 0, published: 0, archived: 0 },
   },

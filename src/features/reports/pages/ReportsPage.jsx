@@ -124,39 +124,67 @@ function ReportsPage() {
 
           <div className="mt-6" role="tabpanel" id={`tabpanel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
             {activeTab === 'overview' && (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Card className="p-6">
-                  <SectionHeader
-                    title="Feedback Trend"
-                    description={hasCustomDateRange ? 'Sessions submitted within the selected date range.' : 'Sessions submitted per day.'}
-                    actions={
-                      !hasCustomDateRange && (
-                        <div className="flex gap-1 rounded-lg bg-surface-container p-1 text-xs">
-                          {[7, 30].map((days) => (
-                            <button
-                              key={days}
-                              type="button"
-                              onClick={() => setTrendDays(days)}
-                              className={
-                                days === trendDays
-                                  ? 'rounded bg-surface px-3 py-1 font-semibold shadow-sm'
-                                  : 'rounded px-3 py-1 text-on-surface-variant'
-                              }
-                            >
-                              {days === 7 ? '7 Days' : '30 Days'}
-                            </button>
-                          ))}
-                        </div>
-                      )
-                    }
-                  />
-                  <FeedbackTrendChart data={report.feedbackTrend} />
-                </Card>
+              <div className="space-y-4">
+                {/* V2.1.1 (Issue 3 fix): a shared "Analysis Period" control
+                    above both charts, rather than living inside Feedback
+                    Trend's own card as if only that chart used it — the
+                    backend now applies this exact same 7/30-day window to
+                    Rating Distribution too (analyticsService.js's
+                    applyDefaultAnalysisWindow), so both charts always
+                    refresh together against one period. Hidden once an
+                    explicit custom date range is selected, same as before
+                    — that range already scopes both charts via the
+                    top-level filter bar instead. */}
+                {!hasCustomDateRange && (
+                  <div className="flex items-center gap-3">
+                    <span id="analysis-period-label" className="text-sm font-medium text-on-surface-variant">
+                      Analysis Period:
+                    </span>
+                    <div
+                      role="group"
+                      aria-labelledby="analysis-period-label"
+                      className="flex gap-1 rounded-lg bg-surface-container p-1 text-xs"
+                    >
+                      {[7, 30].map((days) => (
+                        <button
+                          key={days}
+                          type="button"
+                          aria-pressed={days === trendDays}
+                          onClick={() => setTrendDays(days)}
+                          className={
+                            days === trendDays
+                              ? 'rounded bg-surface px-3 py-1 font-semibold shadow-sm'
+                              : 'rounded px-3 py-1 text-on-surface-variant'
+                          }
+                        >
+                          {days === 7 ? '7 Days' : '30 Days'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                <Card className="p-6">
-                  <SectionHeader title="Rating Distribution" description="Responses to rating-type questions only." />
-                  <RatingDistributionChart data={report.ratingDistribution} />
-                </Card>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <Card className="p-6">
+                    <SectionHeader
+                      title="Feedback Trend"
+                      description={hasCustomDateRange ? 'Sessions submitted within the selected date range.' : 'Sessions submitted per day.'}
+                    />
+                    <FeedbackTrendChart data={report.feedbackTrend} />
+                  </Card>
+
+                  <Card className="p-6">
+                    <SectionHeader
+                      title="Rating Distribution"
+                      description={
+                        hasCustomDateRange
+                          ? 'Responses to rating-type questions within the selected date range.'
+                          : 'Responses to rating-type questions, same period as Feedback Trend.'
+                      }
+                    />
+                    <RatingDistributionChart data={report.ratingDistribution} />
+                  </Card>
+                </div>
               </div>
             )}
 
