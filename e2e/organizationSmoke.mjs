@@ -1,10 +1,12 @@
 /**
  * Optional manual smoke test — NOT part of `npm test`.
  *
- * Extends e2e/smoke.mjs's pattern to cover the Organization page (P3.0):
- * Super Admin sees the profile/department/location data and the
+ * Extends e2e/smoke.mjs's pattern to cover the Organization page (P3.0),
+ * including the V2.3 Buildings tab (docs/v2/V2_3_BUILDING_LOCATION_UI.md):
+ * Super Admin sees the profile/department/building/location data and the
  * administrative controls; a Department Head sees the same page
- * read-only, scoped to their own department.
+ * read-only, scoped to their own department; Senior Leadership sees
+ * Buildings read-only (no mutation controls).
  *
  * Requires (start these yourself first, in separate terminals):
  *   backend:  npm run start   (or npm run dev)
@@ -81,6 +83,13 @@ try {
     await page.getByRole('button', { name: /add department/i }).isVisible(),
   );
 
+  await page.getByRole('tab', { name: /^buildings$/i }).click();
+  check('Building table visible', await waitVisible(page.getByText('Taft Campus')));
+  check(
+    'Add Building control visible for Super Admin',
+    await page.getByRole('button', { name: /add building/i }).isVisible(),
+  );
+
   await page.getByRole('tab', { name: /^locations$/i }).click();
   check(
     'Location table visible',
@@ -90,10 +99,29 @@ try {
     'Add Location control visible for Super Admin',
     await page.getByRole('button', { name: /add location/i }).isVisible(),
   );
+  check(
+    'Location row shows a resolved Building name',
+    await waitVisible(page.getByRole('cell', { name: 'Taft Campus' })),
+  );
 
   await page.getByLabel('Logout').first().click();
   await page.waitForURL('**/login', { timeout: 10000 }).catch(() => {});
   check('Logout returns to /login', page.url().includes('/login'));
+
+  await login(page, 'leadership1@fbms.test');
+  await page.goto(`${BASE}/master-data/organization`, { waitUntil: 'networkidle' });
+  await page.getByRole('tab', { name: /^buildings$/i }).click();
+  check(
+    'Senior Leadership sees the Buildings tab (read-only global visibility)',
+    await waitVisible(page.getByText('Taft Campus')),
+  );
+  check(
+    'Senior Leadership does not see Add Building',
+    (await page.getByRole('button', { name: /add building/i }).count()) === 0,
+  );
+
+  await page.getByLabel('Logout').first().click();
+  await page.waitForURL('**/login', { timeout: 10000 }).catch(() => {});
 
   await login(page, 'registrar.head@fbms.test');
   await page.goto(`${BASE}/master-data/organization`, { waitUntil: 'networkidle' });

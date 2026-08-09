@@ -14,6 +14,12 @@ vi.mock('../api/departmentsApi.js', () => ({
   createDepartment: vi.fn(),
   updateDepartment: vi.fn(),
 }));
+vi.mock('../api/buildingsApi.js', () => ({
+  fetchBuildings: vi.fn(),
+  fetchBuilding: vi.fn(),
+  createBuilding: vi.fn(),
+  updateBuilding: vi.fn(),
+}));
 vi.mock('../api/locationsApi.js', () => ({
   fetchLocations: vi.fn(),
   fetchLocation: vi.fn(),
@@ -24,6 +30,7 @@ vi.mock('../api/locationsApi.js', () => ({
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fetchOrganizationSettings } from '../api/organizationApi.js';
 import { fetchDepartments } from '../api/departmentsApi.js';
+import { fetchBuildings } from '../api/buildingsApi.js';
 import { fetchLocations } from '../api/locationsApi.js';
 
 const SETTINGS = {
@@ -43,12 +50,18 @@ const DEPARTMENTS = [
   { _id: 'd2', name: 'Library', code: 'LIB', description: 'Library Services', isActive: true },
 ];
 
+const BUILDINGS = [
+  { _id: 'b1', name: 'Taft Campus', code: 'TAFT', description: '', isActive: true },
+  { _id: 'b2', name: 'Design + Arts Campus', code: 'DAC', description: '', isActive: true },
+];
+
 const LOCATIONS = [
   {
     _id: 'l1',
     name: 'Registrar Main Counter',
     code: 'REG-LOC-01',
     departmentId: 'd1',
+    buildingId: 'b1',
     description: '',
     isActive: true,
   },
@@ -61,6 +74,7 @@ function mockAsRole(role) {
 function mockHappyResponses() {
   fetchOrganizationSettings.mockResolvedValue({ data: { data: { settings: SETTINGS } } });
   fetchDepartments.mockResolvedValue({ data: { data: { departments: DEPARTMENTS } } });
+  fetchBuildings.mockResolvedValue({ data: { data: { buildings: BUILDINGS } } });
   fetchLocations.mockResolvedValue({
     data: { data: { locations: LOCATIONS, pagination: { page: 1, limit: 10, total: 1, pages: 1 } } },
   });
@@ -71,7 +85,7 @@ beforeEach(() => {
 });
 
 describe('OrganizationPage', () => {
-  it('renders the three approved tabs (Profile, Departments, Locations)', async () => {
+  it('renders the four approved tabs (Profile, Departments, Buildings, Locations)', async () => {
     mockAsRole('super_admin');
     mockHappyResponses();
 
@@ -79,6 +93,7 @@ describe('OrganizationPage', () => {
 
     expect(screen.getByRole('tab', { name: /university profile/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /departments/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /buildings/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /locations/i })).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByText(SETTINGS.universityName)).toBeInTheDocument());
@@ -88,6 +103,7 @@ describe('OrganizationPage', () => {
     mockAsRole('super_admin');
     fetchOrganizationSettings.mockReturnValue(new Promise(() => {}));
     fetchDepartments.mockResolvedValue({ data: { data: { departments: DEPARTMENTS } } });
+    fetchBuildings.mockResolvedValue({ data: { data: { buildings: BUILDINGS } } });
     fetchLocations.mockResolvedValue({
       data: { data: { locations: [], pagination: { page: 1, limit: 10, total: 0, pages: 0 } } },
     });
@@ -101,6 +117,7 @@ describe('OrganizationPage', () => {
     mockAsRole('super_admin');
     fetchOrganizationSettings.mockRejectedValue(new Error('Network error'));
     fetchDepartments.mockResolvedValue({ data: { data: { departments: DEPARTMENTS } } });
+    fetchBuildings.mockResolvedValue({ data: { data: { buildings: BUILDINGS } } });
     fetchLocations.mockResolvedValue({
       data: { data: { locations: [], pagination: { page: 1, limit: 10, total: 0, pages: 0 } } },
     });
@@ -123,6 +140,9 @@ describe('OrganizationPage', () => {
     await user.click(screen.getByRole('tab', { name: /departments/i }));
     expect(await screen.findByRole('button', { name: /add department/i })).toBeInTheDocument();
 
+    await user.click(screen.getByRole('tab', { name: /buildings/i }));
+    expect(await screen.findByRole('button', { name: /add building/i })).toBeInTheDocument();
+
     await user.click(screen.getByRole('tab', { name: /locations/i }));
     expect(await screen.findByRole('button', { name: /add location/i })).toBeInTheDocument();
   });
@@ -140,6 +160,20 @@ describe('OrganizationPage', () => {
     await user.click(screen.getByRole('tab', { name: /departments/i }));
     expect(await screen.findByText('Registrar')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /add department/i })).not.toBeInTheDocument();
+  });
+
+  it('gives Senior Leadership read-only Building access (no Add Building button)', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    const user = userEvent.setup();
+    render(<OrganizationPage />);
+
+    await waitFor(() => expect(screen.getByText(SETTINGS.universityName)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /buildings/i }));
+    expect(await screen.findByText('Taft Campus')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add building/i })).not.toBeInTheDocument();
   });
 
   it('hides administrative controls for Personnel', async () => {
@@ -161,6 +195,7 @@ describe('OrganizationPage', () => {
     mockAsRole('super_admin');
     fetchOrganizationSettings.mockResolvedValue({ data: { data: { settings: SETTINGS } } });
     fetchDepartments.mockResolvedValue({ data: { data: { departments: [] } } });
+    fetchBuildings.mockResolvedValue({ data: { data: { buildings: BUILDINGS } } });
     fetchLocations.mockResolvedValue({
       data: { data: { locations: [], pagination: { page: 1, limit: 10, total: 0, pages: 0 } } },
     });

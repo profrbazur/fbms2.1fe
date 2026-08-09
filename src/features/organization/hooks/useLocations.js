@@ -5,10 +5,11 @@ import { LOCATIONS_PAGE_SIZE } from '../constants/index.js';
 const INITIAL_PAGINATION = { page: 1, limit: LOCATIONS_PAGE_SIZE, total: 0, pages: 0 };
 
 /**
- * filters: { departmentId?, isActive?, search? } — departmentId/isActive
- * are only meaningful for Super Admin; the backend always restricts
- * Department Head/Personnel to their own active-only locations
- * regardless of what is sent (see docs/API_CONTRACT.md).
+ * filters: { departmentId?, buildingId?, isActive?, search? } —
+ * departmentId/buildingId/isActive are only meaningful for Super Admin;
+ * the backend always restricts Department Head/Personnel to their own
+ * active-only locations regardless of what is sent (see
+ * docs/API_CONTRACT.md).
  */
 export function useLocations(filters = {}) {
   const [locations, setLocations] = useState([]);
@@ -17,8 +18,8 @@ export function useLocations(filters = {}) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const { departmentId, isActive, search } = filters;
-  const filterKey = `${departmentId ?? ''}|${isActive ?? ''}|${search ?? ''}`;
+  const { departmentId, buildingId, isActive, search } = filters;
+  const filterKey = `${departmentId ?? ''}|${buildingId ?? ''}|${isActive ?? ''}|${search ?? ''}`;
 
   // "Adjusting state when a prop changes" (React docs pattern): reset to
   // page 1 during render when the filter combination changes, instead
@@ -33,6 +34,7 @@ export function useLocations(filters = {}) {
   const load = useCallback(() => {
     const params = { page, limit: LOCATIONS_PAGE_SIZE };
     if (departmentId) params.departmentId = departmentId;
+    if (buildingId) params.buildingId = buildingId;
     if (isActive) params.isActive = isActive;
     if (search) params.search = search;
 
@@ -44,7 +46,7 @@ export function useLocations(filters = {}) {
       })
       .catch((loadError) => setError(loadError))
       .finally(() => setIsLoading(false));
-  }, [page, departmentId, isActive, search]);
+  }, [page, departmentId, buildingId, isActive, search]);
 
   useEffect(() => {
     load();

@@ -6,16 +6,26 @@ import Textarea from '../../../components/ui/Textarea.jsx';
 import Select from '../../../components/ui/Select.jsx';
 import { createLocation, updateLocation } from '../api/locationsApi.js';
 
-function buildEmptyForm(defaultDepartmentId) {
-  return { name: '', code: '', description: '', departmentId: defaultDepartmentId || '' };
+function buildEmptyForm(defaultDepartmentId, defaultBuildingId) {
+  return {
+    name: '',
+    code: '',
+    description: '',
+    departmentId: defaultDepartmentId || '',
+    buildingId: defaultBuildingId || '',
+  };
 }
 
 /**
  * Handles both create (location === null) and edit. Status
  * (activate/deactivate) has its own row action + ConfirmDialog in
  * LocationsSection, mirroring DepartmentFormModal's separation.
+ *
+ * V2.3: a Location now also selects a Building (service window within a
+ * physical campus), per docs/v2/V2_3_BUILDING_LOCATION_UI.md's Location
+ * Form spec — reuses the same Select pattern as the Department field.
  */
-function LocationFormModal({ open, location, departments, onClose, onSaved }) {
+function LocationFormModal({ open, location, departments, buildings, onClose, onSaved }) {
   const isEditMode = Boolean(location);
   const [form, setForm] = useState(() =>
     location
@@ -24,8 +34,9 @@ function LocationFormModal({ open, location, departments, onClose, onSaved }) {
           code: location.code,
           description: location.description || '',
           departmentId: location.departmentId,
+          buildingId: location.buildingId,
         }
-      : buildEmptyForm(departments[0]?._id),
+      : buildEmptyForm(departments[0]?._id, buildings[0]?._id),
   );
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -45,8 +56,9 @@ function LocationFormModal({ open, location, departments, onClose, onSaved }) {
               code: location.code,
               description: location.description || '',
               departmentId: location.departmentId,
+              buildingId: location.buildingId,
             }
-          : buildEmptyForm(departments[0]?._id),
+          : buildEmptyForm(departments[0]?._id, buildings[0]?._id),
       );
       setFieldErrors({});
       setSubmitError('');
@@ -68,6 +80,7 @@ function LocationFormModal({ open, location, departments, onClose, onSaved }) {
     if (!form.name.trim()) errors.name = 'Name is required.';
     if (!form.code.trim()) errors.code = 'Code is required.';
     if (!form.departmentId) errors.departmentId = 'Department is required.';
+    if (!form.buildingId) errors.buildingId = 'Building is required.';
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -170,6 +183,31 @@ function LocationFormModal({ open, location, departments, onClose, onSaved }) {
           </Select>
           {fieldErrors.departmentId && (
             <p className="mt-1 text-xs text-error" role="alert">{fieldErrors.departmentId}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="location-building" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+            Building
+          </label>
+          <Select
+            id="location-building"
+            value={form.buildingId}
+            onChange={(e) => handleChange('buildingId', e.target.value)}
+            disabled={isSubmitting}
+            required
+          >
+            <option value="" disabled>
+              Select a building
+            </option>
+            {buildings.map((building) => (
+              <option key={building._id} value={building._id}>
+                {building.name}
+              </option>
+            ))}
+          </Select>
+          {fieldErrors.buildingId && (
+            <p className="mt-1 text-xs text-error" role="alert">{fieldErrors.buildingId}</p>
           )}
         </div>
 
