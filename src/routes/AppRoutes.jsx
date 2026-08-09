@@ -47,7 +47,8 @@ const DeveloperPortalPage = lazy(() => import('../features/developer-portal/inde
  * that page's own component doc comment describes — see
  * docs/SCREEN_INVENTORY.md #13. ProtectedRoute/PublicRoute gate access
  * based on AuthContext; RequireRole additionally gates Audit Logs to
- * Super Admin only (backend remains the authoritative enforcement
+ * Super Admin only, and (V2.2) Settings away from the global read-only
+ * Senior Leadership role (backend remains the authoritative enforcement
  * point regardless); error pages (401/403/500) stay outside
  * PublicRoute so an already-authenticated user can still see them.
  */
@@ -89,7 +90,14 @@ function AppRoutes() {
               </Suspense>
             }
           />
-          <Route path="/administration/settings" element={<SettingsPage />} />
+          <Route
+            path="/administration/settings"
+            element={
+              <RequireRole roles={['super_admin', 'department_head', 'personnel']}>
+                <SettingsPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="/administration/audit-logs"
             element={

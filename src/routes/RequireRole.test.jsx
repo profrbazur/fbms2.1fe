@@ -60,4 +60,36 @@ describe('RequireRole', () => {
 
     expect(screen.getByText('Forbidden Page')).toBeInTheDocument();
   });
+
+  // V2.2: Senior Leadership is a global read-only role, not a Super Admin
+  // variant — it must be redirected away from Super-Admin-only pages
+  // (Audit Logs) exactly like Department Head/Personnel, with no
+  // accidental inherited privilege.
+  it('redirects Senior Leadership to /403 when the page is Super Admin only', () => {
+    useAuth.mockReturnValue({ user: { role: 'senior_leadership' } });
+
+    renderGated(['super_admin']);
+
+    expect(screen.getByText('Forbidden Page')).toBeInTheDocument();
+    expect(screen.queryByText('Audit Logs Content')).not.toBeInTheDocument();
+  });
+
+  // V2.2: Settings is gated to exclude Senior Leadership specifically
+  // (unlike Audit Logs, every other role — Super Admin/Department
+  // Head/Personnel — is allowed).
+  it('redirects Senior Leadership to /403 when the page excludes it from an otherwise-broad allow list', () => {
+    useAuth.mockReturnValue({ user: { role: 'senior_leadership' } });
+
+    renderGated(['super_admin', 'department_head', 'personnel']);
+
+    expect(screen.getByText('Forbidden Page')).toBeInTheDocument();
+  });
+
+  it('renders the gated content for Department Head/Personnel when the page excludes only Senior Leadership', () => {
+    useAuth.mockReturnValue({ user: { role: 'department_head' } });
+
+    renderGated(['super_admin', 'department_head', 'personnel']);
+
+    expect(screen.getByText('Audit Logs Content')).toBeInTheDocument();
+  });
 });

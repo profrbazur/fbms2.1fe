@@ -55,7 +55,12 @@ export const navigationConfig = [
       { title: 'Roles & Permissions', path: '/administration/roles-permissions' },
       { title: 'Audit Logs', path: '/administration/audit-logs', roles: ['super_admin'] },
       { title: 'Developer Portal', path: '/administration/developer-portal' },
-      { title: 'Settings', path: '/administration/settings' },
+      // V2.2: Senior Leadership is global read-only and must not receive
+      // administrative Settings functionality (see
+      // backend/docs/v2/V2_2_SENIOR_LEADERSHIP.md) — unlike every other
+      // nav item, Settings is excluded outright rather than shown
+      // read-only, since it holds no reads that role's read list covers.
+      { title: 'Settings', path: '/administration/settings', roles: ['super_admin', 'department_head', 'personnel'] },
     ],
   },
 ];

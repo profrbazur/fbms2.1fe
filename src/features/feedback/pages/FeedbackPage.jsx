@@ -11,6 +11,7 @@ import SkeletonTable from '../../../components/common/SkeletonTable.jsx';
 import ErrorState from '../../../components/common/ErrorState.jsx';
 import EmptyState from '../../../components/common/EmptyState.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
+import { isGlobalRole } from '../../../utils/roles.js';
 import { useFeedbackSessions } from '../hooks/useFeedbackSessions.js';
 import { useFeedbackReferenceData } from '../hooks/useFeedbackReferenceData.js';
 import FeedbackDetailsDrawer from '../components/FeedbackDetailsDrawer.jsx';
@@ -32,7 +33,10 @@ import { formatDateTime, formatDuration } from '../utils/formatters.js';
  */
 function FeedbackPage() {
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === 'super_admin';
+  // V2.2: Senior Leadership is a second global (institution-wide),
+  // read-only role — it gets the same read-only department/location
+  // filters Super Admin already has here, never any mutation capability.
+  const canBrowseAllDepartments = isGlobalRole(user?.role);
 
   const { surveys, surveyById, departments, locations, tabletById, locationById, departmentById } =
     useFeedbackReferenceData();
@@ -48,7 +52,7 @@ function FeedbackPage() {
   const filters = {
     search,
     surveyId: surveyFilter,
-    ...(isSuperAdmin ? { departmentId: departmentFilter, locationId: locationFilter } : {}),
+    ...(canBrowseAllDepartments ? { departmentId: departmentFilter, locationId: locationFilter } : {}),
     dateFrom: dateFrom ? new Date(dateFrom).toISOString() : '',
     dateTo: dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : '',
   };
@@ -132,7 +136,7 @@ function FeedbackPage() {
           <SectionHeader
             title="Feedback Sessions"
             description={
-              isSuperAdmin
+              canBrowseAllDepartments
                 ? 'All completed feedback sessions across departments.'
                 : 'Feedback sessions collected within your department.'
             }
@@ -161,7 +165,7 @@ function FeedbackPage() {
                 </option>
               ))}
             </Select>
-            {isSuperAdmin && (
+            {canBrowseAllDepartments && (
               <Select
                 aria-label="Filter by department"
                 value={departmentFilter}
@@ -179,7 +183,7 @@ function FeedbackPage() {
                 ))}
               </Select>
             )}
-            {isSuperAdmin && (
+            {canBrowseAllDepartments && (
               <Select
                 aria-label="Filter by location"
                 value={locationFilter}

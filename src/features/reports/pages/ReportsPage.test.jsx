@@ -68,7 +68,8 @@ const REPORT = {
 };
 
 function mockAsRole(role) {
-  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+  const isGlobal = role === 'super_admin' || role === 'senior_leadership';
+  useAuth.mockReturnValue({ user: { role, departmentId: isGlobal ? null : 'd1' } });
 }
 
 function mockReferenceData() {
@@ -153,6 +154,58 @@ describe('ReportsPage', () => {
     await screen.findByText('Total Feedback');
 
     expect(screen.queryByLabelText(/^department$/i)).not.toBeInTheDocument();
+  });
+
+  // V2.2 Final QA Correction: Senior Leadership is a second global,
+  // read-only role — it gets the same read-only department filter Super
+  // Admin already has, since it's a read-only exploration control, not a
+  // mutation capability.
+  it('shows the department filter for senior_leadership, same as Super Admin', async () => {
+    mockAsRole('senior_leadership');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByLabelText(/^department$/i)).toBeInTheDocument();
+  });
+
+  it('selecting a department for senior_leadership requests that department\'s data', async () => {
+    mockAsRole('senior_leadership');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.selectOptions(screen.getByLabelText(/^department$/i), 'd1');
+
+    await waitFor(() =>
+      expect(fetchFeedbackSummaryReport).toHaveBeenLastCalledWith(expect.objectContaining({ departmentId: 'd1' })),
+    );
+  });
+
+  it('senior_leadership sees the cross-department Feedback by Department table, same as Super Admin', async () => {
+    mockAsRole('senior_leadership');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Breakdown' }));
+
+    expect(await screen.findByText('Feedback by Department')).toBeInTheDocument();
+  });
+
+  it('senior_leadership sees no export/mutation controls beyond the existing read-only CSV export', async () => {
+    mockAsRole('senior_leadership');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.queryByRole('button', { name: /^(add|create|edit|delete|save)/i })).not.toBeInTheDocument();
   });
 
   it('always shows location and survey filters for every role', async () => {

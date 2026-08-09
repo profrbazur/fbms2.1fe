@@ -8,6 +8,7 @@ import EmptyState from '../../../components/common/EmptyState.jsx';
 import SkeletonCard from '../../../components/common/SkeletonCard.jsx';
 import SkeletonTable from '../../../components/common/SkeletonTable.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
+import { isGlobalRole } from '../../../utils/roles.js';
 import { useReportsReferenceData } from '../hooks/useReportsReferenceData.js';
 import { useFeedbackSummaryReport } from '../hooks/useFeedbackSummaryReport.js';
 import ReportFiltersBar from '../components/ReportFiltersBar.jsx';
@@ -42,7 +43,10 @@ const INITIAL_FILTERS = { dateFrom: '', dateTo: '', departmentId: '', locationId
  */
 function ReportsPage() {
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === 'super_admin';
+  // V2.2: Senior Leadership is a second global (institution-wide),
+  // read-only role — it gets the same read-only department-narrowing
+  // filter Super Admin already has here, never any mutation capability.
+  const canBrowseAllDepartments = isGlobalRole(user?.role);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [trendDays, setTrendDays] = useState(7);
@@ -53,7 +57,7 @@ function ReportsPage() {
   const report = useFeedbackSummaryReport({
     dateFrom: filters.dateFrom || undefined,
     dateTo: filters.dateTo || undefined,
-    departmentId: isSuperAdmin ? filters.departmentId || undefined : undefined,
+    departmentId: canBrowseAllDepartments ? filters.departmentId || undefined : undefined,
     locationId: filters.locationId || undefined,
     surveyId: filters.surveyId || undefined,
     trendDays,
@@ -73,14 +77,14 @@ function ReportsPage() {
       <PageTitle
         title="Reports & Analytics"
         description={
-          isSuperAdmin
+          canBrowseAllDepartments
             ? 'Analyze feedback, ratings, and operational trends across all departments.'
             : 'Analyze feedback, ratings, and operational trends for your department.'
         }
       />
 
       <ReportFiltersBar
-        isSuperAdmin={isSuperAdmin}
+        isSuperAdmin={canBrowseAllDepartments}
         dateFrom={filters.dateFrom}
         dateTo={filters.dateTo}
         departmentId={filters.departmentId}
@@ -190,7 +194,7 @@ function ReportsPage() {
 
             {activeTab === 'breakdown' && (
               <div className="space-y-6">
-                {isSuperAdmin && (
+                {canBrowseAllDepartments && (
                   <Card className="overflow-hidden">
                     <div className="p-6 pb-0">
                       <SectionHeader title="Feedback by Department" description="System-wide comparison across departments." />

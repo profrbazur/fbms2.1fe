@@ -85,7 +85,8 @@ const TABLET_DETAIL = {
 };
 
 function mockAsRole(role) {
-  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+  const isGlobal = role === 'super_admin' || role === 'senior_leadership';
+  useAuth.mockReturnValue({ user: { role, departmentId: isGlobal ? null : 'd1' } });
 }
 
 function mockHappyResponses() {
@@ -184,6 +185,47 @@ describe('LiveMonitoringPage', () => {
 
     expect(screen.queryByLabelText(/filter by department/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/filter by location/i)).not.toBeInTheDocument();
+  });
+
+  // V2.2 Final QA Correction: Senior Leadership is a second global,
+  // read-only role — it gets the same read-only department/location
+  // filters Super Admin already has here.
+  it('shows the department and location filters for senior_leadership, same as Super Admin', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    render(<LiveMonitoringPage />);
+    await screen.findByText('REG-TAB-01');
+
+    expect(screen.getByLabelText(/filter by department/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/filter by location/i)).toBeInTheDocument();
+  });
+
+  it('selecting a department for senior_leadership requests that department\'s tablets', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    const user = userEvent.setup();
+    render(<LiveMonitoringPage />);
+    await screen.findByText('REG-TAB-01');
+
+    await user.selectOptions(screen.getByLabelText(/filter by department/i), 'd1');
+
+    await waitFor(() =>
+      expect(fetchMonitoredTablets).toHaveBeenLastCalledWith(expect.objectContaining({ departmentId: 'd1' })),
+    );
+  });
+
+  it('senior_leadership has no edit, deactivate, or regenerate-token controls (read-only, filter availability grants no mutation)', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    render(<LiveMonitoringPage />);
+    await screen.findByText('REG-TAB-01');
+
+    expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /deactivate/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /regenerate/i })).not.toBeInTheDocument();
   });
 
   it('has no edit, deactivate, or regenerate-token controls anywhere (read-only)', async () => {
