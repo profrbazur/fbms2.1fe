@@ -83,7 +83,8 @@ const DETAIL_ANSWERS = [
 ];
 
 function mockAsRole(role) {
-  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+  const isGlobal = role === 'super_admin' || role === 'senior_leadership';
+  useAuth.mockReturnValue({ user: { role, departmentId: isGlobal ? null : 'd1' } });
 }
 
 function mockHappyResponses() {
@@ -168,6 +169,46 @@ describe('FeedbackPage', () => {
 
     expect(screen.queryByLabelText(/filter by department/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/filter by location/i)).not.toBeInTheDocument();
+  });
+
+  // V2.2 Final QA Correction: Senior Leadership is a second global,
+  // read-only role — it gets the same read-only department/location
+  // filters Super Admin already has here.
+  it('shows the department and location filters for senior_leadership, same as Super Admin', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    expect(screen.getByLabelText(/filter by department/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/filter by location/i)).toBeInTheDocument();
+  });
+
+  it('selecting a department for senior_leadership requests that department\'s sessions', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    const user = userEvent.setup();
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    await user.selectOptions(screen.getByLabelText(/filter by department/i), 'd1');
+
+    await waitFor(() =>
+      expect(fetchFeedbackList).toHaveBeenLastCalledWith(expect.objectContaining({ departmentId: 'd1' })),
+    );
+  });
+
+  it('senior_leadership has no edit or delete controls anywhere (read-only, filter availability grants no mutation)', async () => {
+    mockAsRole('senior_leadership');
+    mockHappyResponses();
+
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
   });
 
   it('has no edit or delete controls anywhere (read-only)', async () => {

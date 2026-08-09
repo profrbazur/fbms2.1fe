@@ -14,6 +14,7 @@ import FeedbackBySurveyChart from '../components/FeedbackBySurveyChart.jsx';
 import MonthlyFeedbackBreakdownChart from '../components/MonthlyFeedbackBreakdownChart.jsx';
 import StatusDonutChart from '../components/StatusDonutChart.jsx';
 import RecentFeedbackTable from '../components/RecentFeedbackTable.jsx';
+import SeniorLeadershipDashboard from '../components/SeniorLeadershipDashboard.jsx';
 import { TREND_DAY_OPTIONS, TABLET_STATUS_CHART_COLORS, SURVEY_STATUS_CHART_COLORS } from '../constants/index.js';
 
 const CHART_HEIGHT_PX = 260;
@@ -49,9 +50,16 @@ function ChartSkeleton() {
  * this data model, and inventing one would violate this phase's "Do not
  * invent fake metrics" instruction; Critical Alerts was already deferred,
  * unbuilt, in Live Monitoring (P6.2) for the identical reason.
+ *
+ * Handles Super Admin/Department Head/Personnel — unchanged from
+ * V2.1.1. Split out of `DashboardPage` (V2.2) so the Senior Leadership
+ * branch there can return before any hook in this component runs: two
+ * components with their own fixed hook order each, rather than one
+ * component conditionally skipping hooks after an early return
+ * (react-hooks/rules-of-hooks forbids the latter even when the branch
+ * is stable for the lifetime of a mounted role).
  */
-function DashboardPage() {
-  const { user } = useAuth();
+function OperationalDashboard({ user }) {
   const isSuperAdmin = user?.role === 'super_admin';
 
   const [trendDays, setTrendDays] = useState(7);
@@ -196,6 +204,28 @@ function DashboardPage() {
       )}
     </div>
   );
+}
+
+/**
+ * V2.2 — role-aware dashboard selection: Senior Leadership (a global,
+ * read-only role distinct from Super Admin — see
+ * backend/docs/v2/V2_2_SENIOR_LEADERSHIP.md) gets its own strategic
+ * dashboard composition (SeniorLeadershipDashboard.jsx) instead of
+ * OperationalDashboard above, since its planning doc
+ * (frontend/docs/v2/V2_2_ROLE_DASHBOARDS.md) calls for metrics — Rating
+ * Distribution, a Department/Office ranking, a Live Monitoring summary
+ * — OperationalDashboard never shows. This wrapper calls no hooks of
+ * its own beyond `useAuth`, so branching here never violates
+ * rules-of-hooks.
+ */
+function DashboardPage() {
+  const { user } = useAuth();
+
+  if (user?.role === 'senior_leadership') {
+    return <SeniorLeadershipDashboard />;
+  }
+
+  return <OperationalDashboard user={user} />;
 }
 
 export default DashboardPage;

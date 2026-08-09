@@ -5,6 +5,13 @@ import DashboardPage from './DashboardPage.jsx';
 
 vi.mock('../../../hooks/useAuth.js', () => ({ useAuth: vi.fn() }));
 vi.mock('../api/dashboardApi.js', () => ({ fetchDashboardSummary: vi.fn() }));
+// V2.2: SeniorLeadershipDashboard has its own dedicated test file
+// (SeniorLeadershipDashboard.test.jsx) covering its content/data
+// sources — mocked here so this file's role-selection test doesn't also
+// need to mock Reports'/Live Monitoring's API modules.
+vi.mock('../components/SeniorLeadershipDashboard.jsx', () => ({
+  default: () => <p>Senior Leadership Dashboard Stub</p>,
+}));
 
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fetchDashboardSummary } from '../api/dashboardApi.js';
@@ -61,7 +68,8 @@ const SUMMARY = {
 };
 
 function mockAsRole(role) {
-  useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
+  const isGlobalRole = role === 'super_admin' || role === 'senior_leadership';
+  useAuth.mockReturnValue({ user: { role, departmentId: isGlobalRole ? null : 'd1' } });
 }
 
 beforeEach(() => {
@@ -224,6 +232,18 @@ describe('DashboardPage', () => {
     await waitFor(() =>
       expect(fetchDashboardSummary).toHaveBeenLastCalledWith(expect.objectContaining({ days: 30 })),
     );
+  });
+
+  // V2.2: role-aware dashboard selection.
+  it('renders SeniorLeadershipDashboard instead of the operational summary for senior_leadership', async () => {
+    mockAsRole('senior_leadership');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('Senior Leadership Dashboard Stub')).toBeInTheDocument();
+    expect(screen.queryByText('Total Departments')).not.toBeInTheDocument();
+    expect(fetchDashboardSummary).not.toHaveBeenCalled();
   });
 
   it('shows an empty state for recent activity when there is no feedback yet', async () => {

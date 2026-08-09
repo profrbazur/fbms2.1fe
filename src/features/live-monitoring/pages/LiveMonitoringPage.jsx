@@ -12,6 +12,7 @@ import SkeletonTable from '../../../components/common/SkeletonTable.jsx';
 import ErrorState from '../../../components/common/ErrorState.jsx';
 import EmptyState from '../../../components/common/EmptyState.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
+import { isGlobalRole } from '../../../utils/roles.js';
 import { useLiveMonitoringSummary } from '../hooks/useLiveMonitoringSummary.js';
 import { useMonitoredTablets } from '../hooks/useMonitoredTablets.js';
 import { useLiveMonitoringReferenceData } from '../hooks/useLiveMonitoringReferenceData.js';
@@ -39,7 +40,10 @@ const SORT_OPTIONS = [
  */
 function LiveMonitoringPage() {
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === 'super_admin';
+  // V2.2: Senior Leadership is a second global (institution-wide),
+  // read-only role — it gets the same read-only department/location
+  // filters Super Admin already has here, never any mutation capability.
+  const canBrowseAllDepartments = isGlobalRole(user?.role);
 
   const { departments, locations, surveys } = useLiveMonitoringReferenceData();
   const { summary, isLoading: isSummaryLoading } = useLiveMonitoringSummary();
@@ -57,7 +61,7 @@ function LiveMonitoringPage() {
     search,
     status: statusFilter,
     surveyId: surveyFilter,
-    ...(isSuperAdmin ? { departmentId: departmentFilter, locationId: locationFilter } : {}),
+    ...(canBrowseAllDepartments ? { departmentId: departmentFilter, locationId: locationFilter } : {}),
     sortBy,
     sortDir,
   };
@@ -165,7 +169,7 @@ function LiveMonitoringPage() {
           <SectionHeader
             title="Tablets"
             description={
-              isSuperAdmin
+              canBrowseAllDepartments
                 ? 'Every deployed tablet across departments.'
                 : 'Tablets deployed within your department.'
             }
@@ -181,7 +185,7 @@ function LiveMonitoringPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            {isSuperAdmin && (
+            {canBrowseAllDepartments && (
               <Select
                 aria-label="Filter by department"
                 value={departmentFilter}
@@ -199,7 +203,7 @@ function LiveMonitoringPage() {
                 ))}
               </Select>
             )}
-            {isSuperAdmin && (
+            {canBrowseAllDepartments && (
               <Select
                 aria-label="Filter by location"
                 value={locationFilter}
