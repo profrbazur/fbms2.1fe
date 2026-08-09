@@ -4,11 +4,13 @@ import Tabs from '../../../components/ui/Tabs.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
 import UniversityProfileSection from '../components/UniversityProfileSection.jsx';
 import DepartmentsSection from '../components/DepartmentsSection.jsx';
+import BuildingsSection from '../components/BuildingsSection.jsx';
 import LocationsSection from '../components/LocationsSection.jsx';
 
 const TABS = [
   { key: 'profile', label: 'University Profile' },
   { key: 'departments', label: 'Departments' },
+  { key: 'buildings', label: 'Buildings' },
   { key: 'locations', label: 'Locations' },
 ];
 
@@ -29,7 +31,7 @@ function OrganizationPage() {
     <div>
       <PageTitle
         title="Organization Management"
-        description="Institutional profile, departments, and locations."
+        description="Institutional profile, departments, buildings, and locations."
       />
 
       <Tabs tabs={TABS} activeKey={activeTab} onChange={setActiveTab} />
@@ -37,6 +39,7 @@ function OrganizationPage() {
       <div className="mt-6" role="tabpanel" id={`tabpanel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
         {activeTab === 'profile' && <UniversityProfileSection canEdit={canManage} />}
         {activeTab === 'departments' && <DepartmentsSection canManage={canManage} />}
+        {activeTab === 'buildings' && <BuildingsSection canManage={canManage} />}
         {activeTab === 'locations' && <LocationsSection canManage={canManage} />}
       </div>
     </div>

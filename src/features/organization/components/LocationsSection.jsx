@@ -13,6 +13,7 @@ import ErrorState from '../../../components/common/ErrorState.jsx';
 import EmptyState from '../../../components/common/EmptyState.jsx';
 import ConfirmDialog from '../../../components/common/ConfirmDialog.jsx';
 import { useDepartments } from '../hooks/useDepartments.js';
+import { useBuildings } from '../hooks/useBuildings.js';
 import { useLocations } from '../hooks/useLocations.js';
 import { updateLocation } from '../api/locationsApi.js';
 import { STATUS_FILTER_OPTIONS } from '../constants/index.js';
@@ -20,12 +21,14 @@ import LocationFormModal from './LocationFormModal.jsx';
 
 function LocationsSection({ canManage }) {
   const { departments } = useDepartments('true');
+  const { buildings } = useBuildings('true');
   const [departmentFilter, setDepartmentFilter] = useState('');
+  const [buildingFilter, setBuildingFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
 
   const filters = canManage
-    ? { departmentId: departmentFilter, isActive: statusFilter, search }
+    ? { departmentId: departmentFilter, buildingId: buildingFilter, isActive: statusFilter, search }
     : { search };
 
   const { locations, pagination, page, setPage, isLoading, error, reload } = useLocations(filters);
@@ -33,6 +36,10 @@ function LocationsSection({ canManage }) {
   const departmentNameById = useMemo(
     () => Object.fromEntries(departments.map((department) => [department._id, department.name])),
     [departments],
+  );
+  const buildingNameById = useMemo(
+    () => Object.fromEntries(buildings.map((building) => [building._id, building.name])),
+    [buildings],
   );
 
   const [formState, setFormState] = useState({ open: false, location: null });
@@ -92,6 +99,11 @@ function LocationsSection({ canManage }) {
       key: 'department',
       header: 'Department',
       render: (row) => departmentNameById[row.departmentId] || '—',
+    },
+    {
+      key: 'building',
+      header: 'Building',
+      render: (row) => buildingNameById[row.buildingId] || '—',
     },
     { key: 'description', header: 'Description', render: (row) => row.description || '—' },
     {
@@ -189,6 +201,19 @@ function LocationsSection({ canManage }) {
                 ))}
               </Select>
               <Select
+                aria-label="Filter by building"
+                value={buildingFilter}
+                onChange={(e) => setBuildingFilter(e.target.value)}
+                className="w-48"
+              >
+                <option value="">All Buildings</option>
+                {buildings.map((building) => (
+                  <option key={building._id} value={building._id}>
+                    {building.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -225,7 +250,7 @@ function LocationsSection({ canManage }) {
             icon="location_on"
             title="No locations found"
             description={
-              search || departmentFilter || statusFilter
+              search || departmentFilter || buildingFilter || statusFilter
                 ? 'No locations match your filters.'
                 : 'No locations have been created yet.'
             }
@@ -244,6 +269,7 @@ function LocationsSection({ canManage }) {
         open={formState.open}
         location={formState.location}
         departments={departments}
+        buildings={buildings}
         onClose={closeModal}
         onSaved={handleSaved}
       />
