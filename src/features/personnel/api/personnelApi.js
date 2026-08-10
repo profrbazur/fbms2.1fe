@@ -19,3 +19,9 @@ export function updatePersonnel(id, payload) {
 export function fetchLinkableUsers() {
   return axiosClient.get('/personnel/linkable-users');
 }
+
+// V2.4 — Staff PIN management. Returns the new plaintext PIN exactly
+// once in this response; it is never retrievable again afterward.
+export function regeneratePersonnelPin(id) {
+  return axiosClient.post(`/personnel/${id}/regenerate-pin`);
+}

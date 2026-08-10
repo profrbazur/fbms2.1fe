@@ -15,7 +15,7 @@ import { isGlobalRole } from '../../../utils/roles.js';
 import { useFeedbackSessions } from '../hooks/useFeedbackSessions.js';
 import { useFeedbackReferenceData } from '../hooks/useFeedbackReferenceData.js';
 import FeedbackDetailsDrawer from '../components/FeedbackDetailsDrawer.jsx';
-import { formatDateTime, formatDuration } from '../utils/formatters.js';
+import { formatDateTime, formatDuration, formatPersonnelName } from '../utils/formatters.js';
 
 /**
  * Conversion of rawhtml/feedback.html. The raw HTML modeled feedback as
@@ -95,6 +95,14 @@ function FeedbackPage() {
           {departmentById[row.departmentId]?.name ?? '—'}
         </span>
       ),
+    },
+    {
+      // V2.4 — historical attribution. "—" for any session collected
+      // before V2.4, or via the unattributed v1 mobile flow, never an
+      // error state (see backend/docs/v2/V2_4_STAFF_PIN_SERVICE_SESSION.md).
+      key: 'servedBy',
+      header: 'Served By',
+      render: (row) => formatPersonnelName(row.personnelId) ?? <span className="text-on-surface-variant">—</span>,
     },
     {
       key: 'submittedAt',

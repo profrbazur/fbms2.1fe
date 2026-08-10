@@ -19,6 +19,7 @@ import { useActiveDepartments } from '../hooks/useActiveDepartments.js';
 import { updatePersonnel } from '../api/personnelApi.js';
 import { STATUS_FILTER_OPTIONS } from '../constants/index.js';
 import PersonnelFormModal from '../components/PersonnelFormModal.jsx';
+import RegeneratePinDialog from '../components/RegeneratePinDialog.jsx';
 
 /**
  * Conversion of rawhtml/personnel.html, corrected per this phase's
@@ -52,6 +53,7 @@ function PersonnelPage() {
   const [formState, setFormState] = useState({ open: false, personnel: null });
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [unlinkTarget, setUnlinkTarget] = useState(null);
+  const [regeneratePinTarget, setRegeneratePinTarget] = useState(null);
   const [actionError, setActionError] = useState('');
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
 
@@ -69,6 +71,10 @@ function PersonnelPage() {
 
   function handleSaved() {
     closeModal();
+    reload();
+  }
+
+  function handlePinRegenerated() {
     reload();
   }
 
@@ -151,6 +157,18 @@ function PersonnelPage() {
         </Badge>
       ),
     },
+    {
+      // V2.4 — surfaces whether a Staff PIN is provisioned without ever
+      // exposing the PIN or its hash (the API never returns either).
+      key: 'staffPin',
+      header: 'Staff PIN',
+      render: (row) =>
+        row.pinSetAt ? (
+          <Badge variant="info">PIN Set</Badge>
+        ) : (
+          <Badge variant="neutral">No PIN</Badge>
+        ),
+    },
   ];
 
   if (canManage) {
@@ -178,6 +196,14 @@ function PersonnelPage() {
               <Icon name="link_off" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setRegeneratePinTarget(row)}
+            aria-label={`Regenerate Staff PIN for ${row.fullName}`}
+            className="rounded-md p-1.5 text-secondary hover:bg-surface-container-high"
+          >
+            <Icon name="password" />
+          </button>
           {row.isActive ? (
             <button
               type="button"
@@ -322,6 +348,13 @@ function PersonnelPage() {
           deactivateTarget ? `"${deactivateTarget.fullName}" will be marked inactive.` : ''
         }
         confirmLabel={isSubmittingAction ? 'Deactivating…' : 'Deactivate'}
+      />
+
+      <RegeneratePinDialog
+        open={Boolean(regeneratePinTarget)}
+        personnel={regeneratePinTarget}
+        onClose={() => setRegeneratePinTarget(null)}
+        onRegenerated={handlePinRegenerated}
       />
 
       <ConfirmDialog

@@ -10,13 +10,14 @@ vi.mock('../api/personnelApi.js', () => ({
   createPersonnel: vi.fn(),
   updatePersonnel: vi.fn(),
   fetchLinkableUsers: vi.fn(),
+  regeneratePersonnelPin: vi.fn(),
 }));
 vi.mock('../api/departmentsApi.js', () => ({
   fetchDepartments: vi.fn(),
 }));
 
 import { useAuth } from '../../../hooks/useAuth.js';
-import { fetchPersonnelList, updatePersonnel } from '../api/personnelApi.js';
+import { fetchPersonnelList, updatePersonnel, regeneratePersonnelPin } from '../api/personnelApi.js';
 import { fetchDepartments } from '../api/departmentsApi.js';
 
 const DEPARTMENTS = [
@@ -37,6 +38,7 @@ const PERSONNEL = [
     departmentId: 'd1',
     userId: 'u1',
     isActive: true,
+    pinSetAt: '2026-08-01T00:00:00.000Z',
   },
   {
     _id: 'p2',
@@ -50,6 +52,7 @@ const PERSONNEL = [
     departmentId: 'd2',
     userId: null,
     isActive: true,
+    pinSetAt: null,
   },
 ];
 
@@ -190,6 +193,48 @@ describe('PersonnelPage', () => {
     await user.click(screen.getByRole('button', { name: /^deactivate$/i }));
 
     await waitFor(() => expect(updatePersonnel).toHaveBeenCalledWith('p1', { isActive: false }));
+  });
+
+  it('shows Staff PIN status badges (V2.4)', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+
+    render(<PersonnelPage />);
+    await screen.findByText('Miguel Santos');
+
+    expect(screen.getByText('PIN Set')).toBeInTheDocument();
+    expect(screen.getByText('No PIN')).toBeInTheDocument();
+  });
+
+  it('shows a Regenerate PIN action for Super Admin, and it opens the confirmation dialog', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+
+    const user = userEvent.setup();
+    render(<PersonnelPage />);
+    await screen.findByText('Miguel Santos');
+
+    const regenerateButton = screen.getByRole('button', {
+      name: /regenerate staff pin for miguel santos/i,
+    });
+    expect(regenerateButton).toBeInTheDocument();
+
+    await user.click(regenerateButton);
+
+    expect(await screen.findByText(/regenerate staff pin\?/i)).toBeInTheDocument();
+    expect(regeneratePersonnelPin).not.toHaveBeenCalled();
+  });
+
+  it('hides the Regenerate PIN action for non-Super Admin roles', async () => {
+    mockAsRole('department_head');
+    mockHappyResponses();
+
+    render(<PersonnelPage />);
+    await screen.findByText('Miguel Santos');
+
+    expect(
+      screen.queryByRole('button', { name: /regenerate staff pin for miguel santos/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('requires confirmation before unlinking an account', async () => {

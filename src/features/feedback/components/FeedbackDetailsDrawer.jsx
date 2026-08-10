@@ -3,7 +3,7 @@ import InlineLoader from '../../../components/common/InlineLoader.jsx';
 import ErrorState from '../../../components/common/ErrorState.jsx';
 import QuestionAnswerViewer from './QuestionAnswerViewer.jsx';
 import { useFeedbackDetail } from '../hooks/useFeedbackDetail.js';
-import { formatDateTime, formatDuration } from '../utils/formatters.js';
+import { formatDateTime, formatDuration, formatPersonnelName } from '../utils/formatters.js';
 
 /**
  * Read-only detail view for one feedback session — no edit controls
@@ -61,6 +61,10 @@ function FeedbackDetailsDrawer({ feedbackId, onClose, surveyById, tabletById, lo
             <InfoRow label="Completed" value={formatDateTime(feedbackSession.completedAt)} />
             <InfoRow label="Duration" value={formatDuration(feedbackSession.durationSeconds)} />
             <InfoRow label="Status" value="Completed" />
+            <InfoRow
+              label="Served By"
+              value={formatPersonnelName(feedbackSession.personnelId) ?? 'No staff attribution available'}
+            />
           </section>
 
           <section>
