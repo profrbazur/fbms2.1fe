@@ -65,6 +65,18 @@ const REPORT = {
       lastFeedbackAt: '2026-08-03T10:10:00.000Z',
     },
   ],
+  // V2.5 — deliberately all-distinct values so text-content assertions
+  // never collide with each other.
+  serviceQuality: {
+    courtesy: 4.17,
+    clarity: 4.21,
+    waitingTime: 3.83,
+    overall: 4.07,
+    byDepartment: [
+      { departmentId: 'd2', departmentName: 'Library', courtesy: 3.5, clarity: 4.0, waitingTime: 4.5, overall: 4.0 },
+      { departmentId: 'd1', departmentName: 'Registrar', courtesy: 4.5, clarity: 4.25, waitingTime: 3.5, overall: 4.08 },
+    ],
+  },
 };
 
 function mockAsRole(role) {
@@ -315,6 +327,44 @@ describe('ReportsPage', () => {
 
     expect(screen.queryByText('Feedback by Department')).not.toBeInTheDocument();
     expect(await screen.findByText('Feedback by Survey')).toBeInTheDocument();
+  });
+
+  it('renders the Service Quality tab with Courtesy/Clarity/Waiting Time/Overall and the Office heatmap for Super Admin', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Service Quality' }));
+
+    // "Courtesy"/"Clarity"/"Waiting Time"/"Overall" each appear twice —
+    // once as a summary StatCard label, once as a heatmap column header.
+    await screen.findByText('4.17');
+    expect(screen.getAllByText('Courtesy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Clarity').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Waiting Time').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Overall').length).toBeGreaterThan(0);
+    expect(screen.getByText('4.17')).toBeInTheDocument();
+
+    expect(screen.getByText('Office x Service Quality Category')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Library' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Registrar' })).toBeInTheDocument();
+  });
+
+  it('hides the Office heatmap (but not the summary cards) for a department-scoped role', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Service Quality' }));
+
+    expect(await screen.findByText('Courtesy')).toBeInTheDocument();
+    expect(screen.queryByText('Office x Service Quality Category')).not.toBeInTheDocument();
   });
 
   it('renders the Survey Performance table, including a draft zero-feedback survey', async () => {

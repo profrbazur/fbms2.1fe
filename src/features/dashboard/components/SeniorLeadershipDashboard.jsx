@@ -16,6 +16,8 @@ import MonthlyFeedbackBreakdownChart from './MonthlyFeedbackBreakdownChart.jsx';
 import StatusDonutChart from './StatusDonutChart.jsx';
 import RecentFeedbackTable from './RecentFeedbackTable.jsx';
 import RatingDistributionChart from '../../reports/components/RatingDistributionChart.jsx';
+import ServiceQualitySummaryCards from '../../reports/components/ServiceQualitySummaryCards.jsx';
+import ServiceQualityHeatmapTable from '../../reports/components/ServiceQualityHeatmapTable.jsx';
 import { TREND_DAY_OPTIONS, TABLET_STATUS_CHART_COLORS } from '../constants/index.js';
 
 const CHART_HEIGHT_PX = 260;
@@ -37,18 +39,19 @@ function ChartSkeleton() {
  * `GET /dashboard/summary` (now institution-wide for this role — see
  * backend's `isGlobalReadRole`) for totals/trend/monthly/department
  * comparison/recent activity, Reports' `GET /reports/feedback-summary`
- * for Rating Distribution (a metric the plain Dashboard never showed),
- * and Live Monitoring's `GET /live-monitoring/summary` for the tablet
- * status snapshot. No later-phase analytics (Courtesy/Clarity/Waiting
- * Time, Buildings, KPI targets, staff performance) are introduced here —
- * those remain V2.5/V2.8/V2.9. "Total Feedback"/"Feedback Volume" is
- * used throughout, never "Response Rate" (no served-transaction count
- * exists in this data model to compute a rate against).
+ * for Rating Distribution and (V2.5) the institution-wide Service
+ * Quality summary/heatmap, and Live Monitoring's
+ * `GET /live-monitoring/summary` for the tablet status snapshot. No
+ * later-phase analytics (Buildings, KPI targets, staff performance) are
+ * introduced here — those remain V2.8/V2.9. "Total Feedback"/"Feedback
+ * Volume" is used throughout, never "Response Rate" (no
+ * served-transaction count exists in this data model to compute a rate
+ * against).
  */
 function SeniorLeadershipDashboard() {
   const [trendDays, setTrendDays] = useState(7);
   const { cards, charts, recentFeedback, isLoading, error, reload } = useDashboardSummary(trendDays);
-  const { ratingDistribution, isLoading: isRatingLoading } = useFeedbackSummaryReport({ trendDays });
+  const { ratingDistribution, serviceQuality, isLoading: isRatingLoading } = useFeedbackSummaryReport({ trendDays });
   const { summary: liveSummary, isLoading: isLiveLoading } = useLiveMonitoringSummary();
 
   const surveyTitleById = useMemo(
@@ -174,6 +177,24 @@ function SeniorLeadershipDashboard() {
           <Card className="mb-6 p-6">
             <SectionHeader title="Monthly Feedback Overview" description="System-wide feedback volume by month." />
             {isLoading ? <ChartSkeleton /> : <MonthlyFeedbackBreakdownChart data={charts.feedbackByMonth} />}
+          </Card>
+
+          <Card className="mb-6 p-6">
+            <SectionHeader title="Service Quality" description="Institution-wide Courtesy, Clarity, and Waiting Time averages." />
+            <ServiceQualitySummaryCards serviceQuality={serviceQuality} isLoading={isRatingLoading} />
+          </Card>
+
+          <Card className="mb-6 overflow-hidden">
+            <div className="p-6 pb-0">
+              <SectionHeader title="Office x Service Quality Category" description="Cross-department comparison across the three management dimensions." />
+            </div>
+            <div className="px-0 pb-6">
+              {isRatingLoading ? (
+                <SkeletonTable rows={2} columns={5} />
+              ) : (
+                <ServiceQualityHeatmapTable data={serviceQuality.byDepartment} />
+              )}
+            </div>
           </Card>
 
           <Card className="overflow-hidden">

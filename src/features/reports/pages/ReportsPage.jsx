@@ -20,6 +20,8 @@ import FeedbackBySurveyTable from '../components/FeedbackBySurveyTable.jsx';
 import FeedbackByLocationTable from '../components/FeedbackByLocationTable.jsx';
 import SurveyPerformanceTable from '../components/SurveyPerformanceTable.jsx';
 import TabletContributionTable from '../components/TabletContributionTable.jsx';
+import ServiceQualitySummaryCards from '../components/ServiceQualitySummaryCards.jsx';
+import ServiceQualityHeatmapTable from '../components/ServiceQualityHeatmapTable.jsx';
 import { buildFeedbackSummaryCsv, downloadCsv } from '../utils/csvExport.js';
 import { REPORT_TABS } from '../constants/index.js';
 
@@ -222,6 +224,33 @@ function ReportsPage() {
                     <FeedbackByLocationTable data={report.feedbackByLocation} />
                   </div>
                 </Card>
+              </div>
+            )}
+
+            {activeTab === 'serviceQuality' && (
+              <div className="space-y-6">
+                <Card className="p-6">
+                  <SectionHeader
+                    title="Service Quality"
+                    description={
+                      canBrowseAllDepartments
+                        ? 'Institution-wide Courtesy, Clarity, and Waiting Time averages.'
+                        : 'Courtesy, Clarity, and Waiting Time averages for your department.'
+                    }
+                  />
+                  <ServiceQualitySummaryCards serviceQuality={report.serviceQuality} isLoading={report.isLoading} />
+                </Card>
+
+                {canBrowseAllDepartments && (
+                  <Card className="overflow-hidden">
+                    <div className="p-6 pb-0">
+                      <SectionHeader title="Office x Service Quality Category" description="Cross-department comparison across the three management dimensions." />
+                    </div>
+                    <div className="px-0 pb-6">
+                      <ServiceQualityHeatmapTable data={report.serviceQuality.byDepartment} />
+                    </div>
+                  </Card>
+                )}
               </div>
             )}
 

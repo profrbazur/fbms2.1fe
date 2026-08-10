@@ -20,6 +20,7 @@ const INITIAL_STATE = {
   feedbackByLocation: [],
   surveyPerformance: [],
   tabletContribution: [],
+  serviceQuality: { courtesy: null, clarity: null, waitingTime: null, overall: null, byDepartment: [] },
 };
 
 /**
