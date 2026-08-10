@@ -20,6 +20,7 @@ export const TREND_DAY_OPTIONS = [
 export const REPORT_TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'breakdown', label: 'Breakdown' },
+  { key: 'serviceQuality', label: 'Service Quality' },
   { key: 'surveys', label: 'Survey Performance' },
   { key: 'tablets', label: 'Tablet Contribution' },
 ];

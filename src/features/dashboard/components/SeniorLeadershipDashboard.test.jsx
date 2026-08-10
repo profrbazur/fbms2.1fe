@@ -76,6 +76,18 @@ const REPORT = {
   feedbackByLocation: [],
   surveyPerformance: [],
   tabletContribution: [],
+  // V2.5 — deliberately all-distinct values so text-content assertions
+  // never collide with each other.
+  serviceQuality: {
+    courtesy: 4.17,
+    clarity: 4.21,
+    waitingTime: 3.83,
+    overall: 4.07,
+    byDepartment: [
+      { departmentId: 'd2', departmentName: 'Library', courtesy: 3.5, clarity: 4.0, waitingTime: 4.5, overall: 4.0 },
+      { departmentId: 'd1', departmentName: 'Registrar', courtesy: 4.5, clarity: 4.25, waitingTime: 3.5, overall: 4.08 },
+    ],
+  },
 };
 
 const LIVE_SUMMARY = {
@@ -151,6 +163,25 @@ describe('SeniorLeadershipDashboard', () => {
     render(<SeniorLeadershipDashboard />);
 
     expect(await screen.findByText('Department / Office Comparison')).toBeInTheDocument();
+  });
+
+  it('shows institution-wide Service Quality (Courtesy/Clarity/Waiting Time/Overall) and the Office heatmap', async () => {
+    const { container } = render(<SeniorLeadershipDashboard />);
+
+    expect(await screen.findByText('Service Quality')).toBeInTheDocument();
+    // "Courtesy"/"Clarity"/"Waiting Time" each appear twice — once as a
+    // summary StatCard label, once as a heatmap column header.
+    expect(screen.getAllByText('Courtesy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Clarity').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Waiting Time').length).toBeGreaterThan(0);
+    expect(screen.getByText('4.17')).toBeInTheDocument();
+
+    // "Library"/"Registrar" cells also appear in the separate Department
+    // Ranking table above — assert presence, not uniqueness.
+    expect(screen.getByText('Office x Service Quality Category')).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: 'Library' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('cell', { name: 'Registrar' }).length).toBeGreaterThan(0);
+    expect(container.innerHTML).not.toMatch(/Below Target|Above Target|>Good<|>Bad</);
   });
 
   it('has no create/edit/delete controls anywhere on the page (read-only)', async () => {

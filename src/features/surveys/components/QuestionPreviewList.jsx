@@ -1,6 +1,6 @@
 import Badge from '../../../components/ui/Badge.jsx';
 import EmptyState from '../../../components/common/EmptyState.jsx';
-import { QUESTION_TYPE_LABELS } from '../constants/index.js';
+import { QUESTION_TYPE_LABELS, SERVICE_QUALITY_CATEGORY_LABELS } from '../constants/index.js';
 
 /**
  * Read-only rendering of a survey's questions — used for Department
@@ -24,7 +24,12 @@ function QuestionPreviewList({ questions }) {
             <p className="font-medium text-on-surface">
               {index + 1}. {question.questionText}
             </p>
-            {question.required && <Badge variant="warning">Required</Badge>}
+            <div className="flex shrink-0 items-center gap-1.5">
+              {question.serviceQualityCategory && (
+                <Badge variant="info">{SERVICE_QUALITY_CATEGORY_LABELS[question.serviceQualityCategory]}</Badge>
+              )}
+              {question.required && <Badge variant="warning">Required</Badge>}
+            </div>
           </div>
           <p className="mt-1 text-xs uppercase tracking-wide text-on-surface-variant">
             {QUESTION_TYPE_LABELS[question.questionType] || question.questionType}

@@ -4,7 +4,7 @@ import Select from '../../../components/ui/Select.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import { createSurveyQuestion, updateQuestion } from '../api/surveysApi.js';
-import { QUESTION_TYPE_OPTIONS, MIN_MULTIPLE_CHOICE_OPTIONS } from '../constants/index.js';
+import { QUESTION_TYPE_OPTIONS, MIN_MULTIPLE_CHOICE_OPTIONS, SERVICE_QUALITY_CATEGORY_OPTIONS } from '../constants/index.js';
 import QuestionOptionsEditor from './QuestionOptionsEditor.jsx';
 
 function buildForm(question) {
@@ -14,6 +14,10 @@ function buildForm(question) {
     required: question?.required || false,
     order: question?.order ?? '',
     options: question?.options?.length ? question.options : ['', ''],
+    // V2.5 — only ever meaningful when questionType is rating; the
+    // backend rejects it otherwise (see handleTypeChange below, which
+    // clears it the same way it already resets options).
+    serviceQualityCategory: question?.serviceQualityCategory || '',
   };
 }
 
@@ -43,6 +47,11 @@ function QuestionEditorRow({ surveyId, question, questionNumber, onSaved, onCanc
       options: value === 'multiple_choice' && prev.options.length >= MIN_MULTIPLE_CHOICE_OPTIONS
         ? prev.options
         : ['', ''],
+      // V2.5 — a category only makes sense on a rating question; clear
+      // it the moment the type changes away, mirroring the options
+      // reset above (the backend would reject it anyway, but this keeps
+      // the form from silently holding a stale, now-invalid value).
+      serviceQualityCategory: value === 'rating' ? prev.serviceQualityCategory : '',
     }));
   }
 
@@ -77,6 +86,7 @@ function QuestionEditorRow({ surveyId, question, questionNumber, onSaved, onCanc
       required: form.required,
       ...(form.questionType === 'multiple_choice' ? { options: form.options.map((o) => o.trim()) } : {}),
       ...(isEditMode && form.order !== '' ? { order: Number(form.order) } : {}),
+      ...(form.questionType === 'rating' ? { serviceQualityCategory: form.serviceQualityCategory || null } : {}),
     };
 
     try {
@@ -161,6 +171,29 @@ function QuestionEditorRow({ surveyId, question, questionNumber, onSaved, onCanc
             ))}
           </Select>
         </div>
+
+        {form.questionType === 'rating' && (
+          <div className="min-w-[220px] flex-1 space-y-2">
+            <label
+              htmlFor={`question-category-${question?._id || 'new'}`}
+              className="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant"
+            >
+              Service Quality Category
+            </label>
+            <Select
+              id={`question-category-${question?._id || 'new'}`}
+              value={form.serviceQualityCategory}
+              onChange={(e) => handleChange('serviceQualityCategory', e.target.value)}
+              disabled={isSubmitting}
+            >
+              {SERVICE_QUALITY_CATEGORY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
 
         {isEditMode && (
           <div className="w-28 space-y-2">
