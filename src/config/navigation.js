@@ -31,6 +31,7 @@ export const navigationConfig = [
     children: [
       { title: 'Feedback', path: '/operations/feedback' },
       { title: 'Live Monitoring', path: '/operations/live-monitoring' },
+      { title: 'Service Sessions', path: '/operations/service-sessions' },
     ],
   },
   {

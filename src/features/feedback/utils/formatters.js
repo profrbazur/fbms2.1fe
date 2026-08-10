@@ -6,6 +6,19 @@ export function formatDateTime(isoString) {
   });
 }
 
+/**
+ * V2.4 — FeedbackSession.personnelId is populated to a small Personnel
+ * projection when the session was collected during a staff ServiceSession;
+ * null for every pre-V2.4 or v1-submitted session. Mirrors Personnel's
+ * own fullName virtual (firstName middleName lastName suffix).
+ */
+export function formatPersonnelName(personnel) {
+  if (!personnel) return null;
+  return [personnel.firstName, personnel.middleName, personnel.lastName, personnel.suffix]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function formatDuration(totalSeconds) {
   if (totalSeconds == null) return '—';
   const minutes = Math.floor(totalSeconds / 60);

@@ -46,6 +46,8 @@ const SESSIONS = [
     completedAt: '2026-07-20T09:16:40.000Z',
     durationSeconds: 100,
     status: 'completed',
+    // V2.4 — historical attribution present.
+    personnelId: { _id: 'p1', firstName: 'Andrea', lastName: 'Reyes', employeeNumber: 'REG-0002' },
   },
   {
     _id: 'f2',
@@ -58,6 +60,8 @@ const SESSIONS = [
     completedAt: '2026-07-22T13:06:30.000Z',
     durationSeconds: 90,
     status: 'completed',
+    // V2.4 — no ServiceSession attribution (pre-V2.4/unattributed v1 flow).
+    personnelId: null,
   },
 ];
 
@@ -252,6 +256,42 @@ describe('FeedbackPage', () => {
     await waitFor(() =>
       expect(fetchFeedbackList).toHaveBeenLastCalledWith(expect.objectContaining({ surveyId: 'sv2' })),
     );
+  });
+
+  it('shows a Served By column with the attributed staff member, or "—" when unattributed (V2.4)', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    expect(screen.getByText('Andrea Reyes')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '—' })).toBeInTheDocument();
+  });
+
+  it('the details drawer shows the attributed staff member, and "No staff attribution available" when unattributed', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+    fetchFeedbackDetail.mockResolvedValueOnce({
+      data: { data: { feedbackSession: SESSIONS[0], answers: DETAIL_ANSWERS } },
+    });
+
+    const user = userEvent.setup();
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+    await user.click(screen.getByRole('button', { name: /view details for fb-2026-000001/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Andrea Reyes')).toBeInTheDocument();
+
+    fetchFeedbackDetail.mockResolvedValueOnce({
+      data: { data: { feedbackSession: SESSIONS[1], answers: DETAIL_ANSWERS } },
+    });
+    await user.click(screen.getByRole('button', { name: /close/i }));
+    await user.click(screen.getByRole('button', { name: /view details for fb-2026-000002/i }));
+
+    const secondDialog = await screen.findByRole('dialog');
+    expect(await within(secondDialog).findByText('No staff attribution available')).toBeInTheDocument();
   });
 
   it('opens the feedback details drawer and renders the question/answer viewer', async () => {

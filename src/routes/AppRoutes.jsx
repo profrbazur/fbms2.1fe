@@ -10,6 +10,7 @@ import FullPageLoader from '../components/common/FullPageLoader.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import FeedbackPage from '../features/feedback/index.js';
 import LiveMonitoringPage from '../features/live-monitoring/index.js';
+import ServiceSessionsPage from '../features/service-sessions/index.js';
 import OrganizationPage from '../features/organization/index.js';
 import PersonnelPage from '../features/personnel/index.js';
 import TabletsPage from '../features/tablets/index.js';
@@ -78,6 +79,7 @@ function AppRoutes() {
           />
           <Route path="/operations/feedback" element={<FeedbackPage />} />
           <Route path="/operations/live-monitoring" element={<LiveMonitoringPage />} />
+          <Route path="/operations/service-sessions" element={<ServiceSessionsPage />} />
           <Route path="/master-data/organization" element={<OrganizationPage />} />
           <Route path="/master-data/personnel" element={<PersonnelPage />} />
           <Route path="/master-data/tablets" element={<TabletsPage />} />
