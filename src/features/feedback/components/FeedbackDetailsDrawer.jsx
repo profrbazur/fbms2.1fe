@@ -22,13 +22,23 @@ function InfoRow({ label, value }) {
   );
 }
 
-function FeedbackDetailsDrawer({ feedbackId, onClose, surveyById, tabletById, locationById, departmentById }) {
+function FeedbackDetailsDrawer({
+  feedbackId,
+  onClose,
+  surveyById,
+  tabletById,
+  locationById,
+  departmentById,
+  serviceTypeById,
+}) {
   const { feedbackSession, answers, isLoading, error } = useFeedbackDetail(feedbackId);
 
   const survey = feedbackSession ? surveyById[feedbackSession.surveyId] : null;
   const tablet = feedbackSession ? tabletById[feedbackSession.tabletId] : null;
   const location = feedbackSession ? locationById[feedbackSession.locationId] : null;
   const department = feedbackSession ? departmentById[feedbackSession.departmentId] : null;
+  const serviceType =
+    feedbackSession && serviceTypeById ? serviceTypeById[feedbackSession.serviceTypeId] : null;
 
   return (
     <Drawer
@@ -65,6 +75,7 @@ function FeedbackDetailsDrawer({ feedbackId, onClose, surveyById, tabletById, lo
               label="Served By"
               value={formatPersonnelName(feedbackSession.personnelId) ?? 'No staff attribution available'}
             />
+            <InfoRow label="Service Type" value={serviceType?.name ?? 'No service type attribution available'} />
           </section>
 
           <section>

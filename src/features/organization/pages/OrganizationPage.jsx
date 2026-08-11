@@ -6,12 +6,14 @@ import UniversityProfileSection from '../components/UniversityProfileSection.jsx
 import DepartmentsSection from '../components/DepartmentsSection.jsx';
 import BuildingsSection from '../components/BuildingsSection.jsx';
 import LocationsSection from '../components/LocationsSection.jsx';
+import ServiceTypesSection from '../components/ServiceTypesSection.jsx';
 
 const TABS = [
   { key: 'profile', label: 'University Profile' },
   { key: 'departments', label: 'Departments' },
   { key: 'buildings', label: 'Buildings' },
   { key: 'locations', label: 'Locations' },
+  { key: 'serviceTypes', label: 'Service Types' },
 ];
 
 /**
@@ -41,6 +43,7 @@ function OrganizationPage() {
         {activeTab === 'departments' && <DepartmentsSection canManage={canManage} />}
         {activeTab === 'buildings' && <BuildingsSection canManage={canManage} />}
         {activeTab === 'locations' && <LocationsSection canManage={canManage} />}
+        {activeTab === 'serviceTypes' && <ServiceTypesSection canManage={canManage} />}
       </div>
     </div>
   );

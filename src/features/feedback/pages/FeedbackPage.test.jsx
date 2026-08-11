@@ -12,6 +12,7 @@ vi.mock('../api/departmentsApi.js', () => ({ fetchDepartments: vi.fn() }));
 vi.mock('../api/locationsApi.js', () => ({ fetchLocations: vi.fn() }));
 vi.mock('../api/surveysApi.js', () => ({ fetchSurveysList: vi.fn() }));
 vi.mock('../api/tabletsApi.js', () => ({ fetchTabletsList: vi.fn() }));
+vi.mock('../api/serviceTypesApi.js', () => ({ fetchServiceTypesList: vi.fn() }));
 
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fetchFeedbackList, fetchFeedbackDetail } from '../api/feedbackApi.js';
@@ -19,6 +20,7 @@ import { fetchDepartments } from '../api/departmentsApi.js';
 import { fetchLocations } from '../api/locationsApi.js';
 import { fetchSurveysList } from '../api/surveysApi.js';
 import { fetchTabletsList } from '../api/tabletsApi.js';
+import { fetchServiceTypesList } from '../api/serviceTypesApi.js';
 
 const DEPARTMENTS = [
   { _id: 'd1', name: 'Registrar', code: 'REG', isActive: true },
@@ -34,6 +36,8 @@ const SURVEYS = [
 
 const TABLETS = [{ _id: 't1', deviceName: 'Registrar Main Counter Kiosk', deviceCode: 'REG-TAB-01' }];
 
+const SERVICE_TYPES = [{ _id: 'st1', name: 'Enrollment / Registration', code: 'REG-SVC-01', departmentId: 'd1' }];
+
 const SESSIONS = [
   {
     _id: 'f1',
@@ -48,6 +52,8 @@ const SESSIONS = [
     status: 'completed',
     // V2.4 — historical attribution present.
     personnelId: { _id: 'p1', firstName: 'Andrea', lastName: 'Reyes', employeeNumber: 'REG-0002' },
+    // V2.6 — service type attribution present.
+    serviceTypeId: 'st1',
   },
   {
     _id: 'f2',
@@ -62,6 +68,8 @@ const SESSIONS = [
     status: 'completed',
     // V2.4 — no ServiceSession attribution (pre-V2.4/unattributed v1 flow).
     personnelId: null,
+    // V2.6 — no service type attribution.
+    serviceTypeId: null,
   },
 ];
 
@@ -96,6 +104,7 @@ function mockHappyResponses() {
   fetchLocations.mockResolvedValue({ data: { data: { locations: LOCATIONS } } });
   fetchSurveysList.mockResolvedValue({ data: { data: { surveys: SURVEYS } } });
   fetchTabletsList.mockResolvedValue({ data: { data: { tablets: TABLETS } } });
+  fetchServiceTypesList.mockResolvedValue({ data: { data: { serviceTypes: SERVICE_TYPES } } });
   fetchFeedbackList.mockResolvedValue({
     data: { data: { feedbackSessions: SESSIONS, pagination: { page: 1, limit: 10, total: 2, pages: 1 } } },
   });
@@ -266,7 +275,21 @@ describe('FeedbackPage', () => {
     await screen.findByText('FB-2026-000001');
 
     expect(screen.getByText('Andrea Reyes')).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: '—' })).toBeInTheDocument();
+    // Two "—" cells now exist for the unattributed row (Served By AND
+    // Service Type, both null for FB-2026-000002) — assert at least one
+    // rather than a single unambiguous match.
+    expect(screen.getAllByRole('cell', { name: '—' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows a Service Type column with the attributed service type, or "—" when unattributed (V2.6)', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    expect(screen.getByText('Enrollment / Registration')).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: '—' }).length).toBeGreaterThan(0);
   });
 
   it('the details drawer shows the attributed staff member, and "No staff attribution available" when unattributed', async () => {
@@ -283,6 +306,7 @@ describe('FeedbackPage', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Andrea Reyes')).toBeInTheDocument();
+    expect(within(dialog).getByText('Enrollment / Registration')).toBeInTheDocument();
 
     fetchFeedbackDetail.mockResolvedValueOnce({
       data: { data: { feedbackSession: SESSIONS[1], answers: DETAIL_ANSWERS } },
@@ -292,6 +316,7 @@ describe('FeedbackPage', () => {
 
     const secondDialog = await screen.findByRole('dialog');
     expect(await within(secondDialog).findByText('No staff attribution available')).toBeInTheDocument();
+    expect(within(secondDialog).getByText('No service type attribution available')).toBeInTheDocument();
   });
 
   it('opens the feedback details drawer and renders the question/answer viewer', async () => {
