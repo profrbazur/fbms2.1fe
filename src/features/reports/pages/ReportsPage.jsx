@@ -22,6 +22,7 @@ import SurveyPerformanceTable from '../components/SurveyPerformanceTable.jsx';
 import TabletContributionTable from '../components/TabletContributionTable.jsx';
 import ServiceQualitySummaryCards from '../components/ServiceQualitySummaryCards.jsx';
 import ServiceQualityHeatmapTable from '../components/ServiceQualityHeatmapTable.jsx';
+import ServiceTypeBreakdownTable from '../components/ServiceTypeBreakdownTable.jsx';
 import { buildFeedbackSummaryCsv, downloadCsv } from '../utils/csvExport.js';
 import { REPORT_TABS } from '../constants/index.js';
 
@@ -252,6 +253,27 @@ function ReportsPage() {
                   </Card>
                 )}
               </div>
+            )}
+
+            {activeTab === 'serviceTypes' && (
+              <Card className="overflow-hidden">
+                <div className="p-6 pb-0">
+                  <SectionHeader
+                    title="Service Type Breakdown"
+                    description={
+                      canBrowseAllDepartments
+                        ? 'Volume, average rating, and Courtesy/Clarity/Waiting Time for every service type across departments.'
+                        : 'Volume, average rating, and Courtesy/Clarity/Waiting Time for your department\'s service types.'
+                    }
+                  />
+                </div>
+                <div className="px-0 pb-6">
+                  <ServiceTypeBreakdownTable
+                    feedbackByServiceType={report.feedbackByServiceType}
+                    serviceQualityByServiceType={report.serviceQuality.byServiceType}
+                  />
+                </div>
+              </Card>
             )}
 
             {activeTab === 'surveys' && (

@@ -5,3 +5,4 @@ export const STATUS_FILTER_OPTIONS = [
 ];
 
 export const LOCATIONS_PAGE_SIZE = 10;
+export const SERVICE_TYPES_PAGE_SIZE = 10;

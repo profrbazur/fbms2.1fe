@@ -26,12 +26,19 @@ vi.mock('../api/locationsApi.js', () => ({
   createLocation: vi.fn(),
   updateLocation: vi.fn(),
 }));
+vi.mock('../api/serviceTypesApi.js', () => ({
+  fetchServiceTypes: vi.fn(),
+  fetchServiceType: vi.fn(),
+  createServiceType: vi.fn(),
+  updateServiceType: vi.fn(),
+}));
 
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fetchOrganizationSettings } from '../api/organizationApi.js';
 import { fetchDepartments } from '../api/departmentsApi.js';
 import { fetchBuildings } from '../api/buildingsApi.js';
 import { fetchLocations } from '../api/locationsApi.js';
+import { fetchServiceTypes } from '../api/serviceTypesApi.js';
 
 const SETTINGS = {
   _id: 's1',
@@ -67,6 +74,18 @@ const LOCATIONS = [
   },
 ];
 
+const SERVICE_TYPES = [
+  {
+    _id: 'st1',
+    name: 'Enrollment / Registration',
+    code: 'REG-SVC-01',
+    departmentId: 'd1',
+    description: '',
+    isActive: true,
+    sortOrder: 1,
+  },
+];
+
 function mockAsRole(role) {
   useAuth.mockReturnValue({ user: { role, departmentId: role === 'super_admin' ? null : 'd1' } });
 }
@@ -78,6 +97,9 @@ function mockHappyResponses() {
   fetchLocations.mockResolvedValue({
     data: { data: { locations: LOCATIONS, pagination: { page: 1, limit: 10, total: 1, pages: 1 } } },
   });
+  fetchServiceTypes.mockResolvedValue({
+    data: { data: { serviceTypes: SERVICE_TYPES, pagination: { page: 1, limit: 10, total: 1, pages: 1 } } },
+  });
 }
 
 beforeEach(() => {
@@ -85,7 +107,7 @@ beforeEach(() => {
 });
 
 describe('OrganizationPage', () => {
-  it('renders the four approved tabs (Profile, Departments, Buildings, Locations)', async () => {
+  it('renders the five approved tabs (Profile, Departments, Buildings, Locations, Service Types)', async () => {
     mockAsRole('super_admin');
     mockHappyResponses();
 
@@ -95,6 +117,7 @@ describe('OrganizationPage', () => {
     expect(screen.getByRole('tab', { name: /departments/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /buildings/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /locations/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /service types/i })).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByText(SETTINGS.universityName)).toBeInTheDocument());
   });
@@ -145,6 +168,23 @@ describe('OrganizationPage', () => {
 
     await user.click(screen.getByRole('tab', { name: /locations/i }));
     expect(await screen.findByRole('button', { name: /add location/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /service types/i }));
+    expect(await screen.findByRole('button', { name: /add service type/i })).toBeInTheDocument();
+  });
+
+  it('gives Department Head read-only Service Types access (no Add Service Type button)', async () => {
+    mockAsRole('department_head');
+    mockHappyResponses();
+
+    const user = userEvent.setup();
+    render(<OrganizationPage />);
+
+    await waitFor(() => expect(screen.getByText(SETTINGS.universityName)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /service types/i }));
+    expect(await screen.findByText('Enrollment / Registration')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add service type/i })).not.toBeInTheDocument();
   });
 
   it('hides administrative controls for a Department Head', async () => {

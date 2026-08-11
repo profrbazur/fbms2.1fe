@@ -38,8 +38,16 @@ function FeedbackPage() {
   // filters Super Admin already has here, never any mutation capability.
   const canBrowseAllDepartments = isGlobalRole(user?.role);
 
-  const { surveys, surveyById, departments, locations, tabletById, locationById, departmentById } =
-    useFeedbackReferenceData();
+  const {
+    surveys,
+    surveyById,
+    departments,
+    locations,
+    tabletById,
+    locationById,
+    departmentById,
+    serviceTypeById,
+  } = useFeedbackReferenceData();
 
   const [search, setSearch] = useState('');
   const [surveyFilter, setSurveyFilter] = useState('');
@@ -103,6 +111,15 @@ function FeedbackPage() {
       key: 'servedBy',
       header: 'Served By',
       render: (row) => formatPersonnelName(row.personnelId) ?? <span className="text-on-surface-variant">—</span>,
+    },
+    {
+      // V2.6 — "—" for any session collected before this phase, or via
+      // v1 mobile (which has no Service Type concept at all), never an
+      // error state (see backend/docs/v2/V2_6_SERVICE_TYPES.md).
+      key: 'serviceType',
+      header: 'Service Type',
+      render: (row) =>
+        serviceTypeById[row.serviceTypeId]?.name ?? <span className="text-on-surface-variant">—</span>,
     },
     {
       key: 'submittedAt',
@@ -270,6 +287,7 @@ function FeedbackPage() {
         tabletById={tabletById}
         locationById={locationById}
         departmentById={departmentById}
+        serviceTypeById={serviceTypeById}
       />
     </div>
   );

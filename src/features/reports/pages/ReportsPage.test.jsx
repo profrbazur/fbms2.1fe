@@ -49,6 +49,11 @@ const REPORT = {
   feedbackByLocation: [
     { locationId: 'l1', locationName: 'Registrar Main Counter', departmentId: 'd1', departmentName: 'Registrar', count: 5, averageRating: 3.6 },
   ],
+  // V2.6 — deliberately distinct values from feedbackByDepartment/serviceQuality above.
+  feedbackByServiceType: [
+    { serviceTypeId: 'st1', serviceTypeName: 'Enrollment / Registration', departmentId: 'd1', count: 3, averageRating: 4.5 },
+    { serviceTypeId: 'st2', serviceTypeName: 'Borrowing / Returning', departmentId: 'd2', count: 2, averageRating: 3.9 },
+  ],
   surveyPerformance: [
     { surveyId: 'sv1', title: 'General Service Feedback', assignmentType: 'Global', isPublished: true, feedbackCount: 6, averageRating: 3.33 },
     { surveyId: 'sv3', title: 'Library Services Feedback', assignmentType: 'Department', isPublished: false, feedbackCount: 0, averageRating: null },
@@ -75,6 +80,11 @@ const REPORT = {
     byDepartment: [
       { departmentId: 'd2', departmentName: 'Library', courtesy: 3.5, clarity: 4.0, waitingTime: 4.5, overall: 4.0 },
       { departmentId: 'd1', departmentName: 'Registrar', courtesy: 4.5, clarity: 4.25, waitingTime: 3.5, overall: 4.08 },
+    ],
+    // V2.6 — joined onto feedbackByServiceType by serviceTypeId in ServiceTypeBreakdownTable.
+    byServiceType: [
+      { serviceTypeId: 'st2', serviceTypeName: 'Borrowing / Returning', departmentId: 'd2', courtesy: 3.2, clarity: 3.6, waitingTime: 4.4, overall: 3.73 },
+      { serviceTypeId: 'st1', serviceTypeName: 'Enrollment / Registration', departmentId: 'd1', courtesy: 4.6, clarity: 4.4, waitingTime: 3.4, overall: 4.13 },
     ],
   },
 };
@@ -365,6 +375,35 @@ describe('ReportsPage', () => {
 
     expect(await screen.findByText('Courtesy')).toBeInTheDocument();
     expect(screen.queryByText('Office x Service Quality Category')).not.toBeInTheDocument();
+  });
+
+  it('renders the Service Types tab with volume, average rating, and quality dimensions per service type', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Service Types' }));
+
+    expect(await screen.findByText('Enrollment / Registration')).toBeInTheDocument();
+    expect(screen.getByText('Borrowing / Returning')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '4.50' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '4.13' })).toBeInTheDocument();
+  });
+
+  it('the Service Types tab is visible for a department-scoped role too (not hidden like the Office heatmap)', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Service Types' }));
+
+    expect(await screen.findByText('Enrollment / Registration')).toBeInTheDocument();
   });
 
   it('renders the Survey Performance table, including a draft zero-feedback survey', async () => {

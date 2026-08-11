@@ -21,6 +21,7 @@ export const REPORT_TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'breakdown', label: 'Breakdown' },
   { key: 'serviceQuality', label: 'Service Quality' },
+  { key: 'serviceTypes', label: 'Service Types' },
   { key: 'surveys', label: 'Survey Performance' },
   { key: 'tablets', label: 'Tablet Contribution' },
 ];

@@ -3,6 +3,7 @@ import { fetchDepartments } from '../api/departmentsApi.js';
 import { fetchLocations } from '../api/locationsApi.js';
 import { fetchSurveysList } from '../api/surveysApi.js';
 import { fetchTabletsList } from '../api/tabletsApi.js';
+import { fetchServiceTypesList } from '../api/serviceTypesApi.js';
 
 function toMap(items) {
   return Object.fromEntries(items.map((item) => [item._id, item]));
@@ -23,6 +24,7 @@ export function useFeedbackReferenceData() {
   const [locations, setLocations] = useState([]);
   const [surveys, setSurveys] = useState([]);
   const [tablets, setTablets] = useState([]);
+  const [serviceTypes, setServiceTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -31,18 +33,21 @@ export function useFeedbackReferenceData() {
       fetchLocations({ limit: 100 }),
       fetchSurveysList({ limit: 100 }),
       fetchTabletsList({ limit: 100 }),
+      fetchServiceTypesList({ limit: 100 }),
     ])
-      .then(([departmentsRes, locationsRes, surveysRes, tabletsRes]) => {
+      .then(([departmentsRes, locationsRes, surveysRes, tabletsRes, serviceTypesRes]) => {
         setDepartments(departmentsRes.data.data.departments);
         setLocations(locationsRes.data.data.locations);
         setSurveys(surveysRes.data.data.surveys);
         setTablets(tabletsRes.data.data.tablets);
+        setServiceTypes(serviceTypesRes.data.data.serviceTypes);
       })
       .catch(() => {
         setDepartments([]);
         setLocations([]);
         setSurveys([]);
         setTablets([]);
+        setServiceTypes([]);
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -52,10 +57,12 @@ export function useFeedbackReferenceData() {
     locations,
     surveys,
     tablets,
+    serviceTypes,
     departmentById: toMap(departments),
     locationById: toMap(locations),
     surveyById: toMap(surveys),
     tabletById: toMap(tablets),
+    serviceTypeById: toMap(serviceTypes),
     isLoading,
   };
 }
