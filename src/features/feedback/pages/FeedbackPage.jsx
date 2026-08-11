@@ -16,6 +16,7 @@ import { useFeedbackSessions } from '../hooks/useFeedbackSessions.js';
 import { useFeedbackReferenceData } from '../hooks/useFeedbackReferenceData.js';
 import FeedbackDetailsDrawer from '../components/FeedbackDetailsDrawer.jsx';
 import { formatDateTime, formatDuration, formatPersonnelName } from '../utils/formatters.js';
+import { RESPONDENT_TYPE_LABELS } from '../constants/index.js';
 
 /**
  * Conversion of rawhtml/feedback.html. The raw HTML modeled feedback as
@@ -120,6 +121,16 @@ function FeedbackPage() {
       header: 'Service Type',
       render: (row) =>
         serviceTypeById[row.serviceTypeId]?.name ?? <span className="text-on-surface-variant">—</span>,
+    },
+    {
+      // V2.7 — "—" for any session with no respondent-type attribution
+      // (every pre-V2.7 or v1-submitted session, and any V2 session
+      // where the respondent skipped the optional field), never an
+      // error state (see backend/docs/v2/V2_7_RESPONDENT_TYPE.md).
+      key: 'respondentType',
+      header: 'Respondent Type',
+      render: (row) =>
+        RESPONDENT_TYPE_LABELS[row.respondentType] ?? <span className="text-on-surface-variant">—</span>,
     },
     {
       key: 'submittedAt',

@@ -23,6 +23,8 @@ import TabletContributionTable from '../components/TabletContributionTable.jsx';
 import ServiceQualitySummaryCards from '../components/ServiceQualitySummaryCards.jsx';
 import ServiceQualityHeatmapTable from '../components/ServiceQualityHeatmapTable.jsx';
 import ServiceTypeBreakdownTable from '../components/ServiceTypeBreakdownTable.jsx';
+import RespondentTypeBreakdownTable from '../components/RespondentTypeBreakdownTable.jsx';
+import ServiceTypeRespondentCrossTable from '../components/ServiceTypeRespondentCrossTable.jsx';
 import { buildFeedbackSummaryCsv, downloadCsv } from '../utils/csvExport.js';
 import { REPORT_TABS } from '../constants/index.js';
 
@@ -274,6 +276,37 @@ function ReportsPage() {
                   />
                 </div>
               </Card>
+            )}
+
+            {activeTab === 'respondentTypes' && (
+              <div className="space-y-6">
+                <Card className="overflow-hidden">
+                  <div className="p-6 pb-0">
+                    <SectionHeader
+                      title="Respondent Type Breakdown"
+                      description="Anonymous classification only — volume, average rating, and Courtesy/Clarity/Waiting Time per respondent type. No respondent name or identifying information is ever collected."
+                    />
+                  </div>
+                  <div className="px-0 pb-6">
+                    <RespondentTypeBreakdownTable
+                      feedbackByRespondentType={report.feedbackByRespondentType}
+                      serviceQualityByRespondentType={report.serviceQuality.byRespondentType}
+                    />
+                  </div>
+                </Card>
+
+                <Card className="overflow-hidden">
+                  <div className="p-6 pb-0">
+                    <SectionHeader
+                      title="Service Type × Respondent Type"
+                      description="Volume and average rating for each service type / respondent type combination."
+                    />
+                  </div>
+                  <div className="px-0 pb-6">
+                    <ServiceTypeRespondentCrossTable data={report.feedbackByServiceTypeAndRespondentType} />
+                  </div>
+                </Card>
+              </div>
             )}
 
             {activeTab === 'surveys' && (

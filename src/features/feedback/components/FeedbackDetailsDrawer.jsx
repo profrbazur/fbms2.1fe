@@ -4,6 +4,7 @@ import ErrorState from '../../../components/common/ErrorState.jsx';
 import QuestionAnswerViewer from './QuestionAnswerViewer.jsx';
 import { useFeedbackDetail } from '../hooks/useFeedbackDetail.js';
 import { formatDateTime, formatDuration, formatPersonnelName } from '../utils/formatters.js';
+import { RESPONDENT_TYPE_LABELS } from '../constants/index.js';
 
 /**
  * Read-only detail view for one feedback session — no edit controls
@@ -76,6 +77,10 @@ function FeedbackDetailsDrawer({
               value={formatPersonnelName(feedbackSession.personnelId) ?? 'No staff attribution available'}
             />
             <InfoRow label="Service Type" value={serviceType?.name ?? 'No service type attribution available'} />
+            <InfoRow
+              label="Respondent Type"
+              value={RESPONDENT_TYPE_LABELS[feedbackSession.respondentType] ?? 'No respondent type attribution available'}
+            />
           </section>
 
           <section>

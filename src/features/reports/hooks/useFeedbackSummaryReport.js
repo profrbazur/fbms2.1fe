@@ -19,6 +19,8 @@ const INITIAL_STATE = {
   feedbackBySurvey: [],
   feedbackByLocation: [],
   feedbackByServiceType: [],
+  feedbackByRespondentType: [],
+  feedbackByServiceTypeAndRespondentType: [],
   surveyPerformance: [],
   tabletContribution: [],
   serviceQuality: {
@@ -28,6 +30,7 @@ const INITIAL_STATE = {
     overall: null,
     byDepartment: [],
     byServiceType: [],
+    byRespondentType: [],
   },
 };
 
