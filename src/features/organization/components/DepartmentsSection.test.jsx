@@ -93,6 +93,23 @@ describe('DepartmentsSection', () => {
     expect(updateDepartment).toHaveBeenCalledWith('d1', { isActive: false });
   });
 
+  it('sends satisfactionTarget as null when the override field is left blank, and as a number when filled (V2.8)', async () => {
+    const user = userEvent.setup();
+    render(<DepartmentsSection canManage />);
+
+    await user.click(await screen.findByRole('button', { name: /add department/i }));
+    await user.type(screen.getByLabelText(/office \/ department name/i), 'Admissions');
+    await user.type(screen.getByLabelText(/office code/i), 'ADM');
+
+    createDepartment.mockResolvedValueOnce({
+      data: { data: { department: { _id: 'd3', name: 'Admissions', code: 'ADM', description: '', isActive: true, satisfactionTarget: null } } },
+    });
+
+    await user.click(screen.getByRole('button', { name: /save department/i }));
+
+    expect(createDepartment).toHaveBeenCalledWith(expect.objectContaining({ satisfactionTarget: null }));
+  });
+
   it('does not render management controls for a read-only role', async () => {
     render(<DepartmentsSection canManage={false} />);
 

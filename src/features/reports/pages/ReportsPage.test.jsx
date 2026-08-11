@@ -101,6 +101,14 @@ const REPORT = {
       { respondentType: 'student', respondentTypeLabel: 'Student', courtesy: 4.33, clarity: 4.67, waitingTime: 4.67, overall: 4.56 },
     ],
   },
+  // V2.8 — deliberately distinct values from summary.averageRating/serviceQuality above.
+  satisfactionKpi: {
+    target: 4.1,
+    actual: 3.75,
+    variance: -0.35,
+    status: 'below_target',
+    trend: { direction: 'up', previousActual: 3.6 },
+  },
 };
 
 function mockAsRole(role) {
@@ -253,6 +261,20 @@ describe('ReportsPage', () => {
 
     expect(screen.getByLabelText(/^location$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^survey$/i)).toBeInTheDocument();
+  });
+
+  it('renders the Satisfaction KPI section with Actual/Target/Variance/Status in the Overview tab (V2.8)', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    expect(screen.getByText('Satisfaction KPI')).toBeInTheDocument();
+    expect(screen.getByText('4.10')).toBeInTheDocument();
+    expect(screen.getByText('3.75')).toBeInTheDocument();
+    expect(screen.getByText('-0.35')).toBeInTheDocument();
+    expect(screen.getByText('Below Target')).toBeInTheDocument();
   });
 
   it('renders the Feedback Trend and Rating Distribution charts in the Overview tab by default', async () => {

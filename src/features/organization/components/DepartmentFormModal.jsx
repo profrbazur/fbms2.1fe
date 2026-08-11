@@ -5,7 +5,19 @@ import Input from '../../../components/ui/Input.jsx';
 import Textarea from '../../../components/ui/Textarea.jsx';
 import { createDepartment, updateDepartment } from '../api/departmentsApi.js';
 
-const EMPTY_FORM = { name: '', code: '', description: '' };
+const EMPTY_FORM = { name: '', code: '', description: '', satisfactionTarget: '' };
+
+// V2.8 — satisfactionTarget is an optional per-department override of
+// OrganizationSettings.defaultSatisfactionTarget; '' in the form means
+// "no override" (sent to the API as null), never a forced 0.
+function departmentToForm(department) {
+  return {
+    name: department.name,
+    code: department.code,
+    description: department.description || '',
+    satisfactionTarget: department.satisfactionTarget ?? '',
+  };
+}
 
 /**
  * Handles both create (department === null) and edit. Status
@@ -16,11 +28,7 @@ const EMPTY_FORM = { name: '', code: '', description: '' };
  */
 function DepartmentFormModal({ open, department, onClose, onSaved }) {
   const isEditMode = Boolean(department);
-  const [form, setForm] = useState(() =>
-    department
-      ? { name: department.name, code: department.code, description: department.description || '' }
-      : EMPTY_FORM,
-  );
+  const [form, setForm] = useState(() => (department ? departmentToForm(department) : EMPTY_FORM));
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,11 +40,7 @@ function DepartmentFormModal({ open, department, onClose, onSaved }) {
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setForm(
-        department
-          ? { name: department.name, code: department.code, description: department.description || '' }
-          : EMPTY_FORM,
-      );
+      setForm(department ? departmentToForm(department) : EMPTY_FORM);
       setFieldErrors({});
       setSubmitError('');
     }
@@ -63,10 +67,15 @@ function DepartmentFormModal({ open, department, onClose, onSaved }) {
 
     setIsSubmitting(true);
 
+    const payload = {
+      ...form,
+      satisfactionTarget: form.satisfactionTarget === '' ? null : Number(form.satisfactionTarget),
+    };
+
     try {
       const response = isEditMode
-        ? await updateDepartment(department._id, form)
-        : await createDepartment(form);
+        ? await updateDepartment(department._id, payload)
+        : await createDepartment(payload);
 
       onSaved(response.data.data.department);
     } catch (submitException) {
@@ -151,6 +160,27 @@ function DepartmentFormModal({ open, department, onClose, onSaved }) {
           />
           {fieldErrors.description && (
             <p className="mt-1 text-xs text-error" role="alert">{fieldErrors.description}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="department-satisfaction-target" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+            Satisfaction Target Override
+          </label>
+          <Input
+            id="department-satisfaction-target"
+            type="number"
+            min={1}
+            max={5}
+            step={0.1}
+            value={form.satisfactionTarget}
+            onChange={(e) => handleChange('satisfactionTarget', e.target.value)}
+            disabled={isSubmitting}
+            placeholder="Uses organization default"
+          />
+          <p className="mt-1 text-xs text-on-surface-variant">Leave blank to use the organization-wide default (V2.8).</p>
+          {fieldErrors.satisfactionTarget && (
+            <p className="mt-1 text-xs text-error" role="alert">{fieldErrors.satisfactionTarget}</p>
           )}
         </div>
       </form>

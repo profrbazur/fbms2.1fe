@@ -32,6 +32,7 @@ const SETTINGS = {
   timezone: 'Asia/Manila',
   dateFormat: 'YYYY-MM-DD',
   timeFormat: '12h',
+  defaultSatisfactionTarget: 4,
 };
 
 function mockAsRole(role) {
@@ -244,6 +245,25 @@ describe('SettingsPage', () => {
 
     expect(screen.getByText('Live Theme Preview')).toBeInTheDocument();
     expect(screen.getByText('Current Logo')).toBeInTheDocument();
+  });
+
+  it('renders the Satisfaction Target field on the Operations tab and allows editing it (V2.8)', async () => {
+    mockAsRole('super_admin');
+    fetchSettings.mockResolvedValue({ data: { data: { settings: SETTINGS } } });
+
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByDisplayValue('Feedback Management System Demo University');
+
+    await user.click(screen.getByRole('tab', { name: 'Operations' }));
+
+    const targetInput = screen.getByLabelText(/default satisfaction target/i);
+    expect(targetInput).toHaveValue(4);
+
+    await user.clear(targetInput);
+    await user.type(targetInput, '4.2');
+
+    expect(screen.getByRole('button', { name: /save changes/i })).not.toBeDisabled();
   });
 
   it('disables the logo upload control for a scoped role', async () => {

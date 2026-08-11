@@ -17,6 +17,7 @@ import StatusDonutChart from './StatusDonutChart.jsx';
 import RecentFeedbackTable from './RecentFeedbackTable.jsx';
 import RatingDistributionChart from '../../reports/components/RatingDistributionChart.jsx';
 import ServiceQualitySummaryCards from '../../reports/components/ServiceQualitySummaryCards.jsx';
+import SatisfactionKpiCards from '../../reports/components/SatisfactionKpiCards.jsx';
 import ServiceQualityHeatmapTable from '../../reports/components/ServiceQualityHeatmapTable.jsx';
 import { TREND_DAY_OPTIONS, TABLET_STATUS_CHART_COLORS } from '../constants/index.js';
 
@@ -50,7 +51,7 @@ function ChartSkeleton() {
  */
 function SeniorLeadershipDashboard() {
   const [trendDays, setTrendDays] = useState(7);
-  const { cards, charts, recentFeedback, isLoading, error, reload } = useDashboardSummary(trendDays);
+  const { cards, charts, recentFeedback, satisfactionKpi, isLoading, error, reload } = useDashboardSummary(trendDays);
   const { ratingDistribution, serviceQuality, isLoading: isRatingLoading } = useFeedbackSummaryReport({ trendDays });
   const { summary: liveSummary, isLoading: isLiveLoading } = useLiveMonitoringSummary();
 
@@ -112,6 +113,11 @@ function SeniorLeadershipDashboard() {
             />
             <StatCard icon="today" label="Feedback Today" value={cards.feedbackToday} isLoading={isLoading} />
           </div>
+
+          <Card className="mb-6 p-6">
+            <SectionHeader title="Satisfaction KPI" description="Institution-wide actual satisfaction vs. the configured target." />
+            <SatisfactionKpiCards satisfactionKpi={satisfactionKpi} isLoading={isLoading} />
+          </Card>
 
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-6">

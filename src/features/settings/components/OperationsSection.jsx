@@ -92,6 +92,24 @@ function OperationsSection({ form, errors, readOnly, onChange }) {
             disabled={readOnly}
           />
         </SettingField>
+
+        <SettingField
+          label="Default Satisfaction Target"
+          htmlFor="defaultSatisfactionTarget"
+          error={errors.defaultSatisfactionTarget}
+          description="Institution-wide Satisfaction KPI target (1-5 rating scale). A department can override this individually."
+        >
+          <Input
+            id="defaultSatisfactionTarget"
+            type="number"
+            min={1}
+            max={5}
+            step={0.1}
+            value={form.defaultSatisfactionTarget}
+            onChange={(e) => onChange('defaultSatisfactionTarget', Number(e.target.value))}
+            disabled={readOnly}
+          />
+        </SettingField>
       </div>
     </Card>
   );
