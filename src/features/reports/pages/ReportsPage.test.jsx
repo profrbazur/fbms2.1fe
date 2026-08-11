@@ -54,6 +54,15 @@ const REPORT = {
     { serviceTypeId: 'st1', serviceTypeName: 'Enrollment / Registration', departmentId: 'd1', count: 3, averageRating: 4.5 },
     { serviceTypeId: 'st2', serviceTypeName: 'Borrowing / Returning', departmentId: 'd2', count: 2, averageRating: 3.9 },
   ],
+  // V2.7 — deliberately distinct values from feedbackByServiceType above.
+  feedbackByRespondentType: [
+    { respondentType: 'student', respondentTypeLabel: 'Student', count: 4, averageRating: 4.69 },
+    { respondentType: 'employee', respondentTypeLabel: 'Employee', count: 3, averageRating: 3.44 },
+  ],
+  feedbackByServiceTypeAndRespondentType: [
+    { serviceTypeId: 'st1', serviceTypeName: 'Enrollment / Registration', departmentId: 'd1', respondentType: 'student', respondentTypeLabel: 'Student', count: 1, averageRating: 4.75 },
+    { serviceTypeId: 'st2', serviceTypeName: 'Borrowing / Returning', departmentId: 'd2', respondentType: 'employee', respondentTypeLabel: 'Employee', count: 1, averageRating: 3.75 },
+  ],
   surveyPerformance: [
     { surveyId: 'sv1', title: 'General Service Feedback', assignmentType: 'Global', isPublished: true, feedbackCount: 6, averageRating: 3.33 },
     { surveyId: 'sv3', title: 'Library Services Feedback', assignmentType: 'Department', isPublished: false, feedbackCount: 0, averageRating: null },
@@ -85,6 +94,11 @@ const REPORT = {
     byServiceType: [
       { serviceTypeId: 'st2', serviceTypeName: 'Borrowing / Returning', departmentId: 'd2', courtesy: 3.2, clarity: 3.6, waitingTime: 4.4, overall: 3.73 },
       { serviceTypeId: 'st1', serviceTypeName: 'Enrollment / Registration', departmentId: 'd1', courtesy: 4.6, clarity: 4.4, waitingTime: 3.4, overall: 4.13 },
+    ],
+    // V2.7 — joined onto feedbackByRespondentType by respondentType in RespondentTypeBreakdownTable.
+    byRespondentType: [
+      { respondentType: 'employee', respondentTypeLabel: 'Employee', courtesy: 4.0, clarity: 3.5, waitingTime: 3.0, overall: 3.5 },
+      { respondentType: 'student', respondentTypeLabel: 'Student', courtesy: 4.33, clarity: 4.67, waitingTime: 4.67, overall: 4.56 },
     ],
   },
 };
@@ -404,6 +418,41 @@ describe('ReportsPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Service Types' }));
 
     expect(await screen.findByText('Enrollment / Registration')).toBeInTheDocument();
+  });
+
+  it('renders the Respondent Types tab with volume, average rating, and quality dimensions per respondent type, plus the service type x respondent type cross-tab', async () => {
+    mockAsRole('super_admin');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Respondent Types' }));
+
+    // "Student"/"Employee" each appear twice (once in the breakdown
+    // table, once in the cross-tab table's Respondent Type column).
+    expect((await screen.findAllByText('Student')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Employee').length).toBeGreaterThan(0);
+    expect(screen.getByRole('cell', { name: '4.69' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '3.44' })).toBeInTheDocument();
+    // The cross-tab table's own Service Type column re-uses the same
+    // service type names already asserted in the Service Types tab test.
+    expect(screen.getAllByText('Enrollment / Registration').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Borrowing / Returning').length).toBeGreaterThan(0);
+  });
+
+  it('the Respondent Types tab is visible for a department-scoped role too (not hidden like the Office heatmap)', async () => {
+    mockAsRole('department_head');
+    fetchFeedbackSummaryReport.mockResolvedValue({ data: { data: REPORT } });
+
+    const user = userEvent.setup();
+    render(<ReportsPage />);
+    await screen.findByText('Total Feedback');
+
+    await user.click(screen.getByRole('tab', { name: 'Respondent Types' }));
+
+    expect((await screen.findAllByText('Student')).length).toBeGreaterThan(0);
   });
 
   it('renders the Survey Performance table, including a draft zero-feedback survey', async () => {

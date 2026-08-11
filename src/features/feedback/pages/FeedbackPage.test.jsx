@@ -54,6 +54,8 @@ const SESSIONS = [
     personnelId: { _id: 'p1', firstName: 'Andrea', lastName: 'Reyes', employeeNumber: 'REG-0002' },
     // V2.6 — service type attribution present.
     serviceTypeId: 'st1',
+    // V2.7 — respondent type attribution present.
+    respondentType: 'student',
   },
   {
     _id: 'f2',
@@ -70,6 +72,8 @@ const SESSIONS = [
     personnelId: null,
     // V2.6 — no service type attribution.
     serviceTypeId: null,
+    // V2.7 — no respondent type attribution.
+    respondentType: null,
   },
 ];
 
@@ -292,6 +296,17 @@ describe('FeedbackPage', () => {
     expect(screen.getAllByRole('cell', { name: '—' }).length).toBeGreaterThan(0);
   });
 
+  it('shows a Respondent Type column with the attributed respondent type, or "—" when unattributed (V2.7)', async () => {
+    mockAsRole('super_admin');
+    mockHappyResponses();
+
+    render(<FeedbackPage />);
+    await screen.findByText('FB-2026-000001');
+
+    expect(screen.getByText('Student')).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: '—' }).length).toBeGreaterThan(0);
+  });
+
   it('the details drawer shows the attributed staff member, and "No staff attribution available" when unattributed', async () => {
     mockAsRole('super_admin');
     mockHappyResponses();
@@ -307,6 +322,7 @@ describe('FeedbackPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Andrea Reyes')).toBeInTheDocument();
     expect(within(dialog).getByText('Enrollment / Registration')).toBeInTheDocument();
+    expect(within(dialog).getByText('Student')).toBeInTheDocument();
 
     fetchFeedbackDetail.mockResolvedValueOnce({
       data: { data: { feedbackSession: SESSIONS[1], answers: DETAIL_ANSWERS } },
@@ -317,6 +333,7 @@ describe('FeedbackPage', () => {
     const secondDialog = await screen.findByRole('dialog');
     expect(await within(secondDialog).findByText('No staff attribution available')).toBeInTheDocument();
     expect(within(secondDialog).getByText('No service type attribution available')).toBeInTheDocument();
+    expect(within(secondDialog).getByText('No respondent type attribution available')).toBeInTheDocument();
   });
 
   it('opens the feedback details drawer and renders the question/answer viewer', async () => {
