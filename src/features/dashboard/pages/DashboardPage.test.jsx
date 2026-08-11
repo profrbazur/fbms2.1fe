@@ -65,6 +65,13 @@ const SUMMARY = {
       submittedAt: '2026-08-03T10:10:00.000Z',
     },
   ],
+  satisfactionKpi: {
+    target: 4.2,
+    actual: 3.7,
+    variance: -0.5,
+    status: 'below_target',
+    trend: { direction: 'down', previousActual: 3.9 },
+  },
 };
 
 function mockAsRole(role) {
@@ -117,6 +124,21 @@ describe('DashboardPage', () => {
     render(<DashboardPage />);
 
     expect(await screen.findByText('No data yet')).toBeInTheDocument();
+  });
+
+  it('shows the Satisfaction KPI section with Actual/Target/Variance/Status from the API (V2.8)', async () => {
+    mockAsRole('super_admin');
+    fetchDashboardSummary.mockResolvedValue({ data: { data: SUMMARY } });
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('Satisfaction KPI')).toBeInTheDocument();
+    expect(screen.getByText('Actual')).toBeInTheDocument();
+    expect(screen.getByText('Target')).toBeInTheDocument();
+    expect(screen.getByText('Variance')).toBeInTheDocument();
+    expect(screen.getByText('4.20')).toBeInTheDocument();
+    expect(screen.getByText('-0.50')).toBeInTheDocument();
+    expect(screen.getByText('Below Target')).toBeInTheDocument();
   });
 
   it('shows the Feedback by Department chart section for Super Admin', async () => {

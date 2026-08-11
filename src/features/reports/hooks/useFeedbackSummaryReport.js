@@ -32,6 +32,13 @@ const INITIAL_STATE = {
     byServiceType: [],
     byRespondentType: [],
   },
+  satisfactionKpi: {
+    target: null,
+    actual: null,
+    variance: null,
+    status: 'no_data',
+    trend: { direction: null, previousActual: null },
+  },
 };
 
 /**

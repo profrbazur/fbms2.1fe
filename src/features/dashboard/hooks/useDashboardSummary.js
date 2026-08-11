@@ -23,6 +23,13 @@ const INITIAL_STATE = {
     surveyStatusDistribution: { draft: 0, published: 0, archived: 0 },
   },
   recentFeedback: [],
+  satisfactionKpi: {
+    target: null,
+    actual: null,
+    variance: null,
+    status: 'no_data',
+    trend: { direction: null, previousActual: null },
+  },
 };
 
 /**

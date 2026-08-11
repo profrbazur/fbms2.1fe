@@ -49,6 +49,14 @@ const SUMMARY = {
       submittedAt: '2026-08-05T16:00:00.000Z',
     },
   ],
+  // V2.8 — deliberately distinct from serviceQuality's 4.17/4.21/3.83/4.07 below.
+  satisfactionKpi: {
+    target: 4.3,
+    actual: 3.95,
+    variance: -0.35,
+    status: 'below_target',
+    trend: { direction: 'down', previousActual: 4.05 },
+  },
 };
 
 const REPORT = {
@@ -181,7 +189,20 @@ describe('SeniorLeadershipDashboard', () => {
     expect(screen.getByText('Office x Service Quality Category')).toBeInTheDocument();
     expect(screen.getAllByRole('cell', { name: 'Library' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('cell', { name: 'Registrar' }).length).toBeGreaterThan(0);
-    expect(container.innerHTML).not.toMatch(/Below Target|Above Target|>Good<|>Bad</);
+    // Service Quality itself still never invents Good/Bad labels — only
+    // the dedicated Satisfaction KPI section (V2.8, asserted separately
+    // below) is allowed to show an Above/Below/On Target status.
+    expect(container.innerHTML).not.toMatch(/>Good<|>Bad</);
+  });
+
+  it('shows an institution-wide Satisfaction KPI section with Actual/Target/Variance/Status (V2.8)', async () => {
+    render(<SeniorLeadershipDashboard />);
+
+    expect(await screen.findByText('Satisfaction KPI')).toBeInTheDocument();
+    expect(screen.getByText('4.30')).toBeInTheDocument();
+    expect(screen.getByText('3.95')).toBeInTheDocument();
+    expect(screen.getByText('-0.35')).toBeInTheDocument();
+    expect(screen.getByText('Below Target')).toBeInTheDocument();
   });
 
   it('has no create/edit/delete controls anywhere on the page (read-only)', async () => {

@@ -21,6 +21,7 @@ import FeedbackByLocationTable from '../components/FeedbackByLocationTable.jsx';
 import SurveyPerformanceTable from '../components/SurveyPerformanceTable.jsx';
 import TabletContributionTable from '../components/TabletContributionTable.jsx';
 import ServiceQualitySummaryCards from '../components/ServiceQualitySummaryCards.jsx';
+import SatisfactionKpiCards from '../components/SatisfactionKpiCards.jsx';
 import ServiceQualityHeatmapTable from '../components/ServiceQualityHeatmapTable.jsx';
 import ServiceTypeBreakdownTable from '../components/ServiceTypeBreakdownTable.jsx';
 import RespondentTypeBreakdownTable from '../components/RespondentTypeBreakdownTable.jsx';
@@ -134,6 +135,18 @@ function ReportsPage() {
           <div className="mt-6" role="tabpanel" id={`tabpanel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
             {activeTab === 'overview' && (
               <div className="space-y-4">
+                <Card className="p-6">
+                  <SectionHeader
+                    title="Satisfaction KPI"
+                    description={
+                      canBrowseAllDepartments
+                        ? 'Institution-wide actual satisfaction vs. the configured target.'
+                        : 'Your department\'s actual satisfaction vs. the configured target.'
+                    }
+                  />
+                  <SatisfactionKpiCards satisfactionKpi={report.satisfactionKpi} isLoading={report.isLoading} />
+                </Card>
+
                 {/* V2.1.1 (Issue 3 fix): a shared "Analysis Period" control
                     above both charts, rather than living inside Feedback
                     Trend's own card as if only that chart used it — the

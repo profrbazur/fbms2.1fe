@@ -37,6 +37,8 @@ const EDITABLE_FIELDS = [
   'feedbackSessionTimeoutSeconds',
   'defaultTrendWindowDays',
   'defaultPaginationSize',
+  // V2.8 — Satisfaction KPI Targets
+  'defaultSatisfactionTarget',
 ];
 
 function settingsToForm(settings) {

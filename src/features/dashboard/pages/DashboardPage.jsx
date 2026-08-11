@@ -8,6 +8,7 @@ import SkeletonTable from '../../../components/common/SkeletonTable.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { useDashboardSummary } from '../hooks/useDashboardSummary.js';
 import SummaryCards from '../components/SummaryCards.jsx';
+import SatisfactionKpiCards from '../../reports/components/SatisfactionKpiCards.jsx';
 import FeedbackTrendChart from '../components/FeedbackTrendChart.jsx';
 import FeedbackByDepartmentChart from '../components/FeedbackByDepartmentChart.jsx';
 import FeedbackBySurveyChart from '../components/FeedbackBySurveyChart.jsx';
@@ -63,7 +64,7 @@ function OperationalDashboard({ user }) {
   const isSuperAdmin = user?.role === 'super_admin';
 
   const [trendDays, setTrendDays] = useState(7);
-  const { cards, charts, recentFeedback, isLoading, error, reload } = useDashboardSummary(trendDays);
+  const { cards, charts, recentFeedback, satisfactionKpi, isLoading, error, reload } = useDashboardSummary(trendDays);
 
   const surveyTitleById = useMemo(
     () => Object.fromEntries(charts.feedbackBySurvey.map((row) => [row.surveyId, row.surveyTitle])),
@@ -104,6 +105,18 @@ function OperationalDashboard({ user }) {
       ) : (
         <>
           <SummaryCards cards={cards} isLoading={isLoading} />
+
+          <Card className="mb-6 p-6">
+            <SectionHeader
+              title="Satisfaction KPI"
+              description={
+                isSuperAdmin
+                  ? 'System-wide actual satisfaction vs. the configured target.'
+                  : 'Actual satisfaction vs. the configured target for your department.'
+              }
+            />
+            <SatisfactionKpiCards satisfactionKpi={satisfactionKpi} isLoading={isLoading} />
+          </Card>
 
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-6">
