@@ -25,9 +25,15 @@ function ApiExplorerCard() {
             <h2 className="text-lg font-semibold text-on-surface">API Explorer (Swagger)</h2>
             <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
               The full technical API reference — every <code>/api/v1/*</code> endpoint (Admin Web
-              and Mobile), request/response schemas, authentication requirements, and an
-              interactive tester. This page below stays the beginner-friendly workflow guide; use
-              the API Explorer once you know what you&apos;re building and need the exact contract.
+              and V1 Mobile) plus the <code>/api/v2/mobile/*</code> Staff PIN kiosk contract,
+              request/response schemas, authentication requirements, and an interactive tester.
+              This page below stays the beginner-friendly workflow guide; use the API Explorer once
+              you know what you&apos;re building and need the exact contract.
+            </p>
+            <p className="mt-1 max-w-2xl text-xs text-on-surface-variant/80">
+              The interactive &quot;Try it out&quot; executor is disabled by default outside local
+              development (V2.11) — it still lists every endpoint and schema either way, just
+              without live execution against real data.
             </p>
           </div>
         </div>

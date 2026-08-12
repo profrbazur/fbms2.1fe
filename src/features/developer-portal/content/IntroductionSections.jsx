@@ -19,6 +19,18 @@ export function IntroductionSection() {
         &quot;Reload Canonical Dataset&quot; button at the top of this page, which only a Super
         Admin can use.
       </p>
+      <p className="rounded-lg border border-outline-variant bg-surface-container p-3">
+        <strong>Version note:</strong> this page walks through the <strong>V1</strong>{' '}
+        kiosk protocol (<code>/api/v1/mobile/*</code>) — still the exact contract the existing{' '}
+        <code>mobile/</code> Android project implements today, and a perfectly valid starting
+        point to learn how device authentication and feedback submission work. A newer, currently
+        in production <strong>V2</strong> kiosk protocol (<code>/api/v2/mobile/*</code>) also
+        exists, adding Staff PIN login and service/respondent-type attribution — if you are
+        starting a <em>new</em> Android project (e.g. a future <code>mobilev2</code>), confirm
+        with your instructor which contract it should target before building against the examples
+        below. See the API Endpoints section further down, the Swagger &quot;Mobile API
+        V2&quot; tag, and <code>docs/MOBILE_API_HANDOFF.md</code> for the V2 contract.
+      </p>
     </DocSection>
   );
 }
