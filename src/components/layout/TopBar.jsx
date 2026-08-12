@@ -4,6 +4,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import Icon from '../ui/Icon.jsx';
 import Breadcrumb from './Breadcrumb.jsx';
+import { NotificationBell } from '../../features/notifications/index.js';
 
 const ROLE_LABELS = {
   super_admin: 'Super Administrator',
@@ -24,8 +25,10 @@ function initialsFor(displayName = '') {
 }
 
 /**
- * Sticky top bar. Notifications remain a placeholder (out of scope);
- * user identity and logout are now wired to AuthContext (P2.0).
+ * Sticky top bar. User identity and logout are wired to AuthContext
+ * (P2.0). V2.10 activates the bell into a derived, read-only
+ * notifications dropdown (NotificationBell) — see
+ * frontend/docs/v2/V2_FUTURE_ROADMAP.md.
  */
 function TopBar() {
   const { toggleCollapsed, toggleMobileOpen } = useSidebar();
@@ -53,13 +56,7 @@ function TopBar() {
       </div>
 
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
-        >
-          <Icon name="notifications" />
-        </button>
+        <NotificationBell />
 
         <div className="h-8 w-px bg-outline-variant" />
 
