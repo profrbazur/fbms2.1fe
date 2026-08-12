@@ -32,6 +32,12 @@ import ForbiddenPage from '../components/common/errors/ForbiddenPage.jsx';
 const DashboardPage = lazy(() => import('../features/dashboard/index.js'));
 const ReportsPage = lazy(() => import('../features/reports/index.js'));
 
+// V2.9 — Advanced Analytics reuses several Reports/Dashboard chart
+// components (recharts) directly (see features/analytics/components/),
+// so it gets the identical route-level lazy-loading treatment for the
+// same reason as Dashboard/Reports above (ADR-037/ADR-042).
+const AnalyticsPage = lazy(() => import('../features/analytics/index.js'));
+
 // Developer Portal (P9.2) pulls in `mermaid` for its flow diagrams —
 // a very large dependency (every diagram type mermaid supports, not
 // just the flowchart/sequence ones this page actually uses) — so it
@@ -89,6 +95,14 @@ function AppRoutes() {
             element={
               <Suspense fallback={<FullPageLoader label="Loading reports…" />}>
                 <ReportsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/analytics"
+            element={
+              <Suspense fallback={<FullPageLoader label="Loading analytics…" />}>
+                <AnalyticsPage />
               </Suspense>
             }
           />

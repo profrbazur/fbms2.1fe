@@ -50,6 +50,11 @@ export const navigationConfig = [
     path: '/reports',
   },
   {
+    title: 'Analytics',
+    icon: 'query_stats',
+    path: '/analytics',
+  },
+  {
     title: 'Administration',
     icon: 'admin_panel_settings',
     children: [
