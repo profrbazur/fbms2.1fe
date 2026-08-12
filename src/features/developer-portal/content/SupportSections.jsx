@@ -116,7 +116,7 @@ export function FaqSection() {
 export function ReferenceLinksSection() {
   const links = [
     { label: 'docs/MOBILE_PROTOCOL.md', description: 'The full standalone protocol contract this page is kept consistent with — auth model, header scheme, request/response envelopes, error codes, versioning.' },
-    { label: 'docs/MOBILE_API_HANDOFF.md', description: 'Per-endpoint tested status, verification dates, and full test checklists.' },
+    { label: 'docs/MOBILE_API_HANDOFF.md', description: 'Per-endpoint tested status, verification dates, and full test checklists — including the "Approved Mobile Endpoints — V2 (Staff PIN Kiosk)" section, the authoritative reference if you are targeting /api/v2/mobile/* instead of the V1 contract this page documents.' },
     { label: 'docs/ANDROID_ARCHITECTURE.md', description: 'How the reference Android project (mobile/) is structured — MVVM, networking, secure storage.' },
     { label: 'docs/ANDROID_API_USAGE.md', description: 'Exactly how the reference Android project calls these endpoints today, with real code references.' },
     { label: 'docs/KIOSK_REQUIREMENTS.md', description: 'Kiosk-mode/device-setup requirements for a physical tablet deployment.' },

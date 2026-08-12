@@ -14,10 +14,11 @@ export function ApiEndpointsSection() {
   return (
     <DocSection id="api-endpoints" title="API Endpoints">
       <p>
-        Every endpoint your app will ever call, all under the base URL{' '}
-        <code>https://&lt;host&gt;/api/v1/mobile</code>. This is the complete list — there is
-        nothing else. Full detail for each one is documented standalone in the repository at{' '}
-        <code>docs/MOBILE_PROTOCOL.md</code>, which this page is kept consistent with.
+        Every V1 endpoint your app will ever call, all under the base URL{' '}
+        <code>https://&lt;host&gt;/api/v1/mobile</code>. This is the complete <strong>V1</strong>{' '}
+        list — there is nothing else under this base URL. Full detail for each one is documented
+        standalone in the repository at <code>docs/MOBILE_PROTOCOL.md</code>, which this page is
+        kept consistent with.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
@@ -42,10 +43,14 @@ export function ApiEndpointsSection() {
         </table>
       </div>
       <p>
-        API versioning is path-based (<code>/api/v1</code>) — a breaking change would ship under a
-        new <code>/api/v2/mobile/*</code> alongside a maintained v1, never as a silent in-place
-        change. Non-breaking additions (a new optional response field, a new endpoint) don&apos;t
-        require a version bump.
+        API versioning is path-based (<code>/api/v1</code>) — a breaking change ships under a new
+        version alongside a maintained v1, never as a silent in-place change. This has already
+        happened once: <code>/api/v2/mobile/*</code> is a currently in-production kiosk protocol
+        adding Staff PIN login, service sessions, and service/respondent-type attribution on top
+        of the same device authentication described on this page. It is out of scope for this
+        page (which documents V1 only) — see the Swagger &quot;Mobile API V2&quot; tag and{' '}
+        <code>docs/MOBILE_API_HANDOFF.md</code> for its full contract. Non-breaking additions (a
+        new optional response field, a new endpoint) don&apos;t require a version bump.
       </p>
     </DocSection>
   );
